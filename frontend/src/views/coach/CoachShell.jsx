@@ -1,0 +1,314 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Activity,
+  UserCheck,
+  FileText,
+  Calendar,
+  ArrowRightLeft,
+  LogOut,
+  RefreshCw
+} from 'lucide-react';
+import {
+  createCoachPrescription,
+  getCoachDashboard,
+  getCoachInterviews,
+  getStudentDossier,
+  searchCoachStudents,
+  updateCoachInterview
+} from '../../api/client.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { CoachDashboardView } from './CoachDashboardView.jsx';
+import { CoachDossierView } from './CoachDossierView.jsx';
+import { CoachScriptView } from './CoachScriptView.jsx';
+import { CoachInterviewsView } from './CoachInterviewsView.jsx';
+
+const TABS = [
+  { id: 'semaforo', label: 'Semáforo', icon: Activity },
+  { id: 'dossier', label: 'Ficha 360°', icon: UserCheck },
+  { id: 'guion', label: 'Guion 1-a-1', icon: FileText },
+  { id: 'turnos', label: 'Turnos', icon: Calendar }
+];
+
+export function CoachShell({ onOpenDemoSwitcher }) {
+  const { user, logout } = useAuth();
+  const [tab, setTab] = useState('semaforo');
+  const [dashboard, setDashboard] = useState(null);
+  const [studentsList, setStudentsList] = useState([]);
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [selectedDossier, setSelectedDossier] = useState(null);
+  const [interviews, setInterviews] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [riskFilter, setRiskFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadAll = useCallback(async () => {
+    setError('');
+    try {
+      const [dashRes, intvRes] = await Promise.all([getCoachDashboard(), getCoachInterviews()]);
+      setDashboard(dashRes);
+      setInterviews(intvRes.interviews || []);
+      if (!searchQuery && !riskFilter) {
+        setStudentsList(dashRes.alumnos || []);
+      }
+      setSelectedStudentId((prev) => prev || dashRes.alumnos?.[0]?.id || null);
+    } catch (err) {
+      setError(err.message || 'No se pudo cargar el Panel del Coach');
+    } finally {
+      setLoading(false);
+    }
+  }, [riskFilter, searchQuery]);
+
+  useEffect(() => {
+    setLoading(true);
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    let active = true;
+    const runSearch = async () => {
+      if (!searchQuery && !riskFilter) {
+        if (dashboard?.alumnos) setStudentsList(dashboard.alumnos);
+        return;
+      }
+      try {
+        const res = await searchCoachStudents({ q: searchQuery, risk: riskFilter });
+        if (active) setStudentsList(res.alumnos || []);
+      } catch {
+        // Ignorar fallos transitorios de tipeo
+      }
+    };
+    runSearch();
+    return () => {
+      active = false;
+    };
+  }, [searchQuery, riskFilter, dashboard]);
+
+  useEffect(() => {
+    let active = true;
+    const loadDossier = async () => {
+      if (!selectedStudentId) return;
+      try {
+        const data = await getStudentDossier(selectedStudentId);
+        if (active) setSelectedDossier(data);
+      } catch {
+        if (active) setSelectedDossier(null);
+      }
+    };
+    loadDossier();
+    return () => {
+      active = false;
+    };
+  }, [selectedStudentId]);
+
+  const handleSelectStudent = (studentId, switchOnMobile = false) => {
+    setSelectedStudentId(studentId);
+    if (switchOnMobile && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setTab('dossier');
+    }
+  };
+
+  const handleApplyPrescription = async (studentId, payload) => {
+    const res = await createCoachPrescription(studentId, payload);
+    setSelectedDossier(res.dossier);
+    await loadAll();
+    return res;
+  };
+
+  const handleUpdateInterview = async (interviewId, payload) => {
+    await updateCoachInterview(interviewId, payload);
+    await loadAll();
+    if (selectedStudentId) {
+      const updated = await getStudentDossier(selectedStudentId);
+      setSelectedDossier(updated);
+    }
+  };
+
+  const redAlerts = dashboard?.kpis?.enRiesgoRojo || 0;
+
+  return (
+    <div className="min-h-dvh flex flex-col md:flex-row">
+      {/* Sidebar Desktop Coach */}
+      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-800 bg-slate-950/90 p-4 justify-between">
+        <div className="space-y-6">
+          <div className="flex items-center gap-2.5 px-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-400 text-slate-950 font-black">
+              🧠
+            </span>
+            <div>
+              <div className="font-extrabold text-sm tracking-tight text-white">ENTRENHÁBITOS</div>
+              <div className="text-[11px] text-cyan-300 font-semibold">Panel Coach 1-a-1</div>
+            </div>
+          </div>
+
+          <nav className="space-y-1">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                    active
+                      ? 'bg-cyan-400/15 text-cyan-200 border border-cyan-400/30'
+                      : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon className="h-4 w-4" />
+                    <span>{t.label}</span>
+                  </span>
+                  {t.id === 'semaforo' && redAlerts > 0 && (
+                    <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                      {redAlerts}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="space-y-2 border-t border-slate-800 pt-4">
+          <div className="flex items-center gap-2.5 px-2 pb-2">
+            <span className="text-xl">{user?.avatar || '🧠'}</span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-slate-100">{user?.nombre}</p>
+              <p className="truncate text-[11px] text-cyan-300">Neuropsicólogo & Coach</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenDemoSwitcher}
+            className="w-full flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/50"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5 text-cyan-400" /> Probar Vista Alumno
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-900 hover:text-red-300"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Cerrar Sesión
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex-1 md:pl-64 pb-24 md:pb-8 flex flex-col">
+        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-sm md:text-base font-extrabold text-white truncate">
+              Coach • {user?.nombre}
+            </h1>
+            <p className="text-[11px] text-cyan-300">
+              {redAlerts > 0 ? `${redAlerts} alumno(s) en riesgo crítico` : 'Cohorte estable'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={loadAll}
+              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:text-white"
+              title="Actualizar"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenDemoSwitcher}
+              className="md:hidden inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-bold text-cyan-200"
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="md:hidden rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:text-red-300"
+              title="Salir"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+          {loading ? (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
+              Cargando cohorte de alumnos...
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200">
+              {error}
+            </div>
+          ) : dashboard ? (
+            <>
+              {tab === 'semaforo' && (
+                <CoachDashboardView
+                  dashboard={dashboard}
+                  studentsList={studentsList}
+                  selectedStudentId={selectedStudentId}
+                  selectedDossier={selectedDossier}
+                  searchQuery={searchQuery}
+                  riskFilter={riskFilter}
+                  onSearchChange={setSearchQuery}
+                  onRiskFilterChange={setRiskFilter}
+                  onSelectStudent={handleSelectStudent}
+                  onApplyPrescription={handleApplyPrescription}
+                />
+              )}
+              {tab === 'dossier' && (
+                <CoachDossierView
+                  dossier={selectedDossier}
+                  onApplyPrescription={handleApplyPrescription}
+                />
+              )}
+              {tab === 'guion' && (
+                <CoachScriptView
+                  studentsList={dashboard.alumnos || []}
+                  selectedStudentId={selectedStudentId}
+                  selectedDossier={selectedDossier}
+                  onSelectStudent={handleSelectStudent}
+                  onApplyPrescription={handleApplyPrescription}
+                />
+              )}
+              {tab === 'turnos' && (
+                <CoachInterviewsView
+                  interviews={interviews}
+                  onUpdateInterview={handleUpdateInterview}
+                />
+              )}
+            </>
+          ) : null}
+        </main>
+      </div>
+
+      {/* Bottom Navigation Bar Movil del Coach */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md safe-bottom">
+        <div className="grid grid-cols-4">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`relative flex flex-col items-center justify-center py-2.5 text-[10px] font-bold transition ${
+                  active ? 'text-cyan-300' : 'text-slate-400'
+                }`}
+              >
+                <Icon className="h-5 w-5 mb-0.5" />
+                <span>{t.label}</span>
+                {t.id === 'semaforo' && redAlerts > 0 && (
+                  <span className="absolute top-1.5 right-6 h-2 w-2 rounded-full bg-red-500" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

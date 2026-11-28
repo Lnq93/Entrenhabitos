@@ -32,7 +32,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R3_DIRECCION_DE_PROYECTO_Y_ROADMAP.md        # [R3] Plan Director de Proyecto, WBS, Riesgos y KPIs (738 líneas)
 │   ├── R5_ELICITACION_Y_DESCUBRIMIENTO_PRODUCTO.md  # [R5] Cuestionario de Elicitación con el Cliente + Matriz de Decisiones e Ideas
 │   ├── R6_ARQUITECTURA_TECNICA_REACT_SQL.md         # [R6] Arquitectura de Producción: JS, React, React Native + Base de Datos SQL
-│   └── R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md     # [R7] Guion de Entrevista con Lic. Mariano Cáceres (@entrenhabitos) + Validación Prototipo v2.2
+│   ├── R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md     # [R7] Guion de Entrevista con Lic. Mariano Cáceres (@entrenhabitos) + Validación Prototipo v2.2
+│   └── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
+├── backend\                                         # [Fase 1] API REST Node.js + Express + SQL PostgreSQL/Supabase (12 tablas)
+├── frontend\                                        # [Fase 2] Web App Adaptativa React + Vite + Tailwind CSS + PWA
 ├── Entrenhabitos-Prototipo.apk                      # Aplicativo Nativo Android (v2.2.0 - Vista Cliente + Vista Coach Móvil)
 ├── index.html                                       # [R4] Prototipo Web Interactivo (Vista Alumno + Vista Coach)
 ├── css\
@@ -79,6 +82,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 6. **[`docs/R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md`](docs/R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md) — Guion de Entrevista con el Cliente y Validación del Prototipo Móvil Dual (R7)**
    - **Triangulación Estratégica:** Cruce entre el `Borrador Marca Personal Entrenhábitos.pdf`, el perfil real del **Lic. Mariano David Cáceres (`@entrenhabitos` — Neuropsicólogo & Personal Trainer)** y el prototipo móvil dual `v2.2.0` (`🏋️‍♂️ Vista Cliente` + `📋 Vista Coach Móvil`).
    - **20 Preguntas Guiadas Pantalla por Pantalla** para recorrer el prototipo en vivo durante la entrevista y **5 Propuestas Diferenciadoras** inspiradas en su marca personal (*Cápsulas de Neuro-Rescate en Audio/Video de 45s*, *Intención de Implementación y Gestión del Tiempo*, *Modo Época de Exámenes/Estrés*, *Acuerdo Quincenal Fijado* y *Paleta Cobalt & Gold*).
+
+7. **[`docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md`](docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md) — Fase 1 (Backend Supabase/Node.js) y Fase 2 (Frontend Web Adaptativo PWA)**
+   - **Modelo de Seguridad en 4 Capas:** Protección `.gitignore` para secretos locales, Frontend Zero-Secrets, RLS Fail-Closed en las 12 tablas de Supabase y RBAC + `scrypt` + JWT en Express.
+   - **Backend (`backend/`) y Frontend (`frontend/`):** Esquema SQL extendido con anclaje horario y prescripciones en vivo Coach → Alumno, más aplicación web adaptativa Mobile-First + Escritorio en React + Vite + Tailwind PWA.
 
 ---
 

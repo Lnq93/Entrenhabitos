@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="description" content="Entrenhabitos — Sistema adaptativo de adherencia y seguimiento 1-a-1 para gimnasio." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23090d16'/><path d='M36 8L14 36h16l-3 20 22-28H33l3-20z' fill='%2384cc16'/></svg>"
+    />
+    <title>Entrenhábitos — App Web Adaptativa</title>
+  </head>
+  <body class="bg-[#090d16] text-slate-50 antialiased selection:bg-lime-400/30 selection:text-lime-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>

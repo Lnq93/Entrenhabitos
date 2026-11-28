@@ -1,3 +1,10 @@
-
 android-app/build/
 *.idsig
+node_modules/
+.env
+backend/.env
+frontend/.env
+frontend/dist/
+~$*
+*Supabase.html
+*Supabase_files/

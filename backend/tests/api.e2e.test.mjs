@@ -1,0 +1,375 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { createPgliteDb } from '../src/db/pool.js';
+import { createApp } from '../src/app.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const sqlDir = path.resolve(__dirname, '../sql');
+
+let pglite;
+let db;
+let server;
+let baseUrl;
+
+async function apiFetch(route, { method = 'GET', token = null, body = undefined } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const res = await fetch(`${baseUrl}${route}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data };
+}
+
+test.before(async () => {
+  pglite = new PGlite();
+  const schemaSql = await fs.readFile(path.join(sqlDir, '001_initial_extended_schema.sql'), 'utf8');
+  const seedSql = await fs.readFile(path.join(sqlDir, '002_seed_demo_data.sql'), 'utf8');
+
+  await pglite.exec(schemaSql);
+  // Ejecutar semilla dos veces seguidas para demostrar 100% idempotencia
+  await pglite.exec(seedSql);
+  await pglite.exec(seedSql);
+
+  db = createPgliteDb(pglite);
+  const app = createApp({ db });
+
+  await new Promise((resolve) => {
+    server = app.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      baseUrl = `http://127.0.0.1:${addr.port}`;
+      resolve();
+    });
+  });
+});
+
+test.after(async () => {
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  if (db) {
+    await db.close();
+  }
+});
+
+test('1. Semilla idempotente, /api/health y /api/catalogs sobre PostgreSQL real', async () => {
+  const counts = await db.query(
+    `SELECT
+       (SELECT COUNT(*)::int FROM usuarios) AS usuarios,
+       (SELECT COUNT(*)::int FROM catalogo_barreras) AS barreras,
+       (SELECT COUNT(*)::int FROM catalogo_intervenciones) AS intervenciones,
+       (SELECT COUNT(*)::int FROM sesiones_plan_dual) AS sesiones,
+       (SELECT COUNT(*)::int FROM checkins_adherencia) AS checkins`
+  );
+  assert.equal(counts.rows[0].usuarios, 5);
+  assert.equal(counts.rows[0].barreras, 5);
+  assert.equal(counts.rows[0].intervenciones, 7);
+  assert.equal(counts.rows[0].sesiones, 10);
+  assert.equal(counts.rows[0].checkins, 13);
+
+  const health = await apiFetch('/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.status, 'ok');
+  assert.equal(health.data.dbEngine, 'pglite');
+
+  const catalogs = await apiFetch('/api/catalogs');
+  assert.equal(catalogs.status, 200);
+  assert.equal(catalogs.data.barreras.length, 5);
+  assert.equal(catalogs.data.intervenciones.length, 7);
+  assert.equal(catalogs.data.preguntasOnboarding.length, 5);
+});
+
+test('2. Autenticacion Demo, Login Credenciales, Registro y Control RBAC', async () => {
+  const demos = await apiFetch('/api/auth/demo-accounts');
+  assert.equal(demos.status, 200);
+  assert.equal(demos.data.accounts.length, 5);
+  assert.equal(demos.data.accounts[0].rol, 'COACH');
+
+  const coachLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { codigoExterno: 'coach_mariano' }
+  });
+  assert.equal(coachLogin.status, 200);
+  assert.ok(coachLogin.data.token);
+  assert.equal(coachLogin.data.user.rol, 'COACH');
+
+  const martinCredLogin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'martin@entrenhabitos.app', password: 'entrenhabitos123' }
+  });
+  assert.equal(martinCredLogin.status, 200);
+  assert.equal(martinCredLogin.data.user.codigoExterno, 'alumno_martin');
+  const martinToken = martinCredLogin.data.token;
+
+  const badLogin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'martin@entrenhabitos.app', password: 'clave_incorrecta' }
+  });
+  assert.equal(badLogin.status, 401);
+
+  const meRes = await apiFetch('/api/auth/me', { token: martinToken });
+  assert.equal(meRes.status, 200);
+  assert.equal(meRes.data.user.email, 'martin@entrenhabitos.app');
+
+  // RBAC: Alumno no puede entrar al panel del Coach ni al resumen de otro alumno
+  const forbiddenCoach = await apiFetch('/api/coach/dashboard', { token: martinToken });
+  assert.equal(forbiddenCoach.status, 403);
+
+  const forbiddenOtherStudent = await apiFetch('/api/students/alumno_carlos/summary', { token: martinToken });
+  assert.equal(forbiddenOtherStudent.status, 403);
+
+  // Registro nuevo alumno
+  const regRes = await apiFetch('/api/auth/register', {
+    method: 'POST',
+    body: {
+      nombre: 'Valentina Cruz',
+      email: 'valentina@test.app',
+      password: 'Password2026!',
+      edad: 28,
+      profesion: 'Arquitecta'
+    }
+  });
+  assert.equal(regRes.status, 201);
+  assert.equal(regRes.data.user.rol, 'ALUMNO');
+});
+
+test('3. Onboarding de Sofia + Plan Dual con Anclajes Horarios y Dia Comodin', async () => {
+  const sofiaLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { identifier: 'alumno_sofia' }
+  });
+  assert.equal(sofiaLogin.status, 200);
+  const sofiaToken = sofiaLogin.data.token;
+
+  const onbRes = await apiFetch('/api/students/alumno_sofia/onboarding', {
+    method: 'POST',
+    token: sofiaToken,
+    body: {
+      q_historial: 'principiante',
+      q_motivo_abandono: 'tiempo',
+      q_reaccion_fallo: 'todo_o_nada',
+      q_disponibilidad: '4_dias',
+      q_version_minima: 'si_clave'
+    }
+  });
+  assert.equal(onbRes.status, 200);
+  // Principiante pidiendo 4 dias -> Piso sostenible frena en 3 dias
+  assert.equal(onbRes.data.diagnosis.frecuenciaRecomendada, 3);
+  assert.equal(onbRes.data.summary.perfil.onboardingCompletado, true);
+  assert.equal(onbRes.data.summary.planSemanal.dias.length, 3);
+  assert.ok(onbRes.data.summary.planSemanal.dias[0].bloqueHorario);
+  assert.ok(onbRes.data.summary.planSemanal.dias[0].gatilloCotidiano);
+  assert.equal(onbRes.data.summary.planSemanal.dias[2].esDiaComodin, true);
+
+  // Edicion personalizada del Plan Dual preservando anclajes
+  const editPlanRes = await apiFetch('/api/students/alumno_sofia/plan', {
+    method: 'PUT',
+    token: sofiaToken,
+    body: {
+      frecuenciaObjetivo: 2,
+      dias: [
+        {
+          dia: 'Martes',
+          nombreSesion: 'Full Body Diseno',
+          bloqueHorario: '08:00 hs',
+          gatilloCotidiano: 'Despues del primer cafe de la manana',
+          esDiaComodin: false,
+          ideal: { titulo: 'Fuerza 45 min', duracionMin: 45, ejercicios: ['Goblet Squat 3x10', 'Remo 3x10'] },
+          minima: { titulo: 'Escudo 15 min', duracionMin: 15, ejercicios: ['Goblet Squat 2x10'] }
+        },
+        {
+          dia: 'Sabado',
+          nombreSesion: 'Movilidad Flexible',
+          bloqueHorario: '11:00 hs',
+          gatilloCotidiano: 'Ventana flexible de fin de semana',
+          esDiaComodin: true,
+          ideal: { titulo: 'Full Body B 45 min', duracionMin: 45, ejercicios: ['Peso Muerto Rumano 3x10'] },
+          minima: { titulo: 'Casa 15 min', duracionMin: 15, ejercicios: ['Puente gluteos 3x15'] }
+        }
+      ]
+    }
+  });
+  assert.equal(editPlanRes.status, 200);
+  assert.equal(editPlanRes.data.planSemanal.frecuenciaObjetivo, 2);
+  assert.equal(editPlanRes.data.planSemanal.dias[0].bloqueHorario, '08:00 hs');
+  assert.equal(editPlanRes.data.planSemanal.dias[1].esDiaComodin, true);
+});
+
+test('4. Check-ins, Reglas Adaptativas, Descanso Protegido y Aprendizaje Bayesiano', async () => {
+  const sofiaLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { identifier: 'alumno_sofia' }
+  });
+  const token = sofiaLogin.data.token;
+
+  // Rechazo 400 si missed sin barreraId
+  const missingBarrier = await apiFetch('/api/students/alumno_sofia/checkins', {
+    method: 'POST',
+    token,
+    body: { estado: 'missed', energia: 1, dificultad: 5 }
+  });
+  assert.equal(missingBarrier.status, 400);
+  assert.equal(missingBarrier.data.error.code, 'BARRIER_REQUIRED');
+
+  // Check-in minima con B1_TIME
+  const minChk = await apiFetch('/api/students/alumno_sofia/checkins', {
+    method: 'POST',
+    token,
+    body: { estado: 'minima', barreraId: 'B1_TIME', energia: 3, dificultad: 4, fecha: '2026-11-24' }
+  });
+  assert.equal(minChk.status, 201);
+  assert.equal(minChk.data.recommendation.ruleId, 'RULE_RESCUE_CONFIRMED_01');
+  assert.equal(minChk.data.metricas.tasaAdherencia, 100);
+  assert.equal(minChk.data.metricas.tasaSalvatajeMinima, 100);
+
+  // Descanso protegido NO requiere barrera y NO penaliza la tasa de adherencia
+  const restChk = await apiFetch('/api/students/alumno_sofia/checkins', {
+    method: 'POST',
+    token,
+    body: { estado: 'descanso_protegido', energia: 2, fecha: '2026-11-25' }
+  });
+  assert.equal(restChk.status, 201);
+  assert.equal(restChk.data.recommendation.ruleId, 'RULE_PROTECTED_REST_01');
+  assert.equal(restChk.data.metricas.tasaAdherencia, 100);
+  assert.equal(restChk.data.metricas.descansosProtegidosCount, 1);
+
+  // Check-in missed con B2_ENERGY dispara INT_02 (Micro-meta 2 min)
+  const missedChk = await apiFetch('/api/students/alumno_sofia/checkins', {
+    method: 'POST',
+    token,
+    body: { estado: 'missed', barreraId: 'B2_ENERGY', energia: 1, dificultad: 5, fecha: '2026-11-27' }
+  });
+  assert.equal(missedChk.status, 201);
+  assert.equal(missedChk.data.recommendation.intervention.id, 'INT_02');
+  const appliedId = missedChk.data.appliedInterventionId;
+  assert.ok(appliedId);
+
+  // Feedback positivo calibra peso hacia arriba (0.50 -> 0.65)
+  const evalYes = await apiFetch(`/api/students/alumno_sofia/interventions/${appliedId}/feedback`, {
+    method: 'POST',
+    token,
+    body: { feedback: 'si' }
+  });
+  assert.equal(evalYes.status, 200);
+  assert.equal(evalYes.data.pesoEfectividad, 0.65);
+
+  // Feedback negativo calibra peso hacia abajo (0.65 -> 0.45)
+  const evalNo = await apiFetch(`/api/students/alumno_sofia/interventions/${appliedId}/feedback`, {
+    method: 'POST',
+    token,
+    body: { feedback: 'no' }
+  });
+  assert.equal(evalNo.status, 200);
+  assert.equal(evalNo.data.pesoEfectividad, 0.45);
+});
+
+test('5. Coach Dashboard, Busqueda Fail-Closed, Prescripciones en Vivo y Ciclo Entrevista 1-a-1', async () => {
+  const coachLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { identifier: 'coach_mariano' }
+  });
+  const coachToken = coachLogin.data.token;
+
+  const carlosLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { identifier: 'alumno_carlos' }
+  });
+  const carlosToken = carlosLogin.data.token;
+
+  // Dashboard prioridad rojo -> amarillo -> verde
+  const dash = await apiFetch('/api/coach/dashboard', { token: coachToken });
+  assert.equal(dash.status, 200);
+  assert.equal(dash.data.alumnos[0].codigoExterno, 'alumno_carlos');
+  assert.equal(dash.data.alumnos[0].alertaRiesgo, 'rojo');
+
+  // Busqueda Fail-Closed
+  const failClosedRes = await apiFetch('/api/coach/students?q=!!!', { token: coachToken });
+  assert.equal(failClosedRes.status, 200);
+  assert.deepEqual(failClosedRes.data.alumnos, []);
+
+  const validSearch = await apiFetch('/api/coach/students?q=Carlos', { token: coachToken });
+  assert.equal(validSearch.status, 200);
+  assert.equal(validSearch.data.alumnos.length, 1);
+  assert.equal(validSearch.data.alumnos[0].codigoExterno, 'alumno_carlos');
+
+  // Coach receta Semana de Descarga a Carlos
+  const descargaRes = await apiFetch('/api/coach/students/alumno_carlos/prescriptions', {
+    method: 'POST',
+    token: coachToken,
+    body: { tipo: 'SEMANA_DESCARGA' }
+  });
+  assert.equal(descargaRes.status, 201);
+  assert.equal(descargaRes.data.dossier.planSemanal.preferirMinima, true);
+  assert.equal(descargaRes.data.dossier.planSemanal.dias[0].preferirMinima, true);
+  const prescId = descargaRes.data.prescription.id;
+
+  // Alumno marca prescripcion como leida (registra timestamp UTC)
+  const readRes = await apiFetch(`/api/students/alumno_carlos/prescriptions/${prescId}/read`, {
+    method: 'PATCH',
+    token: carlosToken
+  });
+  assert.equal(readRes.status, 200);
+  assert.equal(readRes.data.leidaPorAlumno, true);
+  assert.ok(readRes.data.leidaEn);
+
+  // Coach recalibra a Carlos a 2 dias blindados
+  const calRes = await apiFetch('/api/coach/students/alumno_carlos/prescriptions', {
+    method: 'POST',
+    token: coachToken,
+    body: { tipo: 'CALIBRAR_FRECUENCIA', frecuenciaObjetivo: 2 }
+  });
+  assert.equal(calRes.status, 201);
+  assert.equal(calRes.data.dossier.planSemanal.frecuenciaObjetivo, 2);
+  assert.equal(calRes.data.dossier.planSemanal.dias.length, 2);
+
+  // Ciclo completo de Entrevista 1-a-1 + Invariante de Reapertura
+  const schedRes = await apiFetch('/api/students/alumno_carlos/interviews', {
+    method: 'POST',
+    token: carlosToken,
+    body: { fecha: '2026-12-02', hora: '18:30', notas: 'Ajustar guardias de diciembre.' }
+  });
+  assert.equal(schedRes.status, 201);
+  const interviewId = schedRes.data.interview.id;
+  assert.ok(schedRes.data.interview.talkingPointsSugeridos.length >= 3);
+
+  const confirmRes = await apiFetch(`/api/coach/interviews/${interviewId}`, {
+    method: 'PATCH',
+    token: coachToken,
+    body: { estado: 'confirmada' }
+  });
+  assert.equal(confirmRes.status, 200);
+  assert.equal(confirmRes.data.interview.estado, 'confirmada');
+
+  const completeRes = await apiFetch(`/api/coach/interviews/${interviewId}`, {
+    method: 'PATCH',
+    token: coachToken,
+    body: {
+      estado: 'completada',
+      acuerdoSesion: 'Mantener 2 dias fijos + 10 min en casa post-guardia durante diciembre.',
+      puntosAbordadosCount: 4
+    }
+  });
+  assert.equal(completeRes.status, 200);
+  assert.equal(completeRes.data.interview.estado, 'completada');
+  assert.ok(completeRes.data.interview.completadaEn);
+
+  // Reabrir entrevista debe limpiar completadaEn = null obligatoriamente
+  const reopenRes = await apiFetch(`/api/coach/interviews/${interviewId}`, {
+    method: 'PATCH',
+    token: coachToken,
+    body: { estado: 'confirmada' }
+  });
+  assert.equal(reopenRes.status, 200);
+  assert.equal(reopenRes.data.interview.estado, 'confirmada');
+  assert.equal(reopenRes.data.interview.completadaEn, null);
+});
