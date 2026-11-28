@@ -90,5 +90,15 @@ Construido con **React + Vite + Tailwind CSS + Lucide Icons + PWA (`manifest.web
 4. **Correr Suites Automatizadas:**
    ```powershell
    cd backend; npm.cmd test
+   cd backend; npm.cmd run test:supabase
    cd ..; node tests/e2e_verification.mjs
    ```
+
+---
+
+## 5. Fase 3 — Integración en Vivo contra Supabase Cloud y Uso Multi-Dispositivo (PC + Celular Wi-Fi)
+
+* **Conexión Verificada (`pg` + Session Pooler IPv4):** `backend/.env` apunta al Session Pooler (`aws-0-sa-east-1.pooler.supabase.com:5432`) del proyecto `Entrenhabitos` (`ymmlvcnylsnfahnbkmbi`).
+* **Suite E2E contra Supabase Cloud (`backend/tests/supabase.integration.test.mjs`):** Ejecuta un ciclo real completo (registro temporal, onboarding, anclaje horario, check-in `missed` con intervención `INT_02`, calibración bayesiana, prescripción `SEMANA_DESCARGA` + lectura UTC y entrevista 1-a-1 hasta su reapertura con `completada_en = NULL`), limpiando el usuario temporal en cascada al terminar para preservar los 5 perfiles demo intactos.
+* **Soporte Móvil LAN sin APK:** CORS dinámico en desarrollo (`localhost`, `127.0.0.1` y rangos LAN `192.168.x.x` / `10.x.x.x`) + lanzador `iniciar_app.ps1` en la raíz para iniciar Backend (puerto `4000`) + Frontend Vite PWA accesible desde PC (`http://localhost:5173`) y celular en el mismo Wi-Fi (`http://<IP_LAN>:5173`).
+

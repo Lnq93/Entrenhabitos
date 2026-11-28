@@ -2,7 +2,7 @@
 
 > **Promesa de Producto:** *«Descubrí qué te hace abandonar la rutina y construí un sistema para mantenerlo en tu vida».*
 
-**Estado del Proyecto:** Completado y Verificado (`43/43` pruebas E2E aprobadas)  
+**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js), Fase 2 (Web App React+Vite PWA) y Fase 3 (Integración Cloud E2E) completadas y verificadas  
 **Enfoque Estratégico:** Acompañamiento Híbrido 1-a-1 de Marca Personal (Fase 1) $\rightarrow$ Automatización Conductual (Fase 2) $\rightarrow$ Plataforma SaaS B2C/B2B2C (Fase 3)
 
 ---
@@ -36,6 +36,7 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   └── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
 ├── backend\                                         # [Fase 1] API REST Node.js + Express + SQL PostgreSQL/Supabase (12 tablas)
 ├── frontend\                                        # [Fase 2] Web App Adaptativa React + Vite + Tailwind CSS + PWA
+├── iniciar_app.ps1                                  # [Fase 3] Script de arranque en vivo Backend (Supabase) + Frontend (PC/Wi-Fi)
 ├── Entrenhabitos-Prototipo.apk                      # Aplicativo Nativo Android (v2.2.0 - Vista Cliente + Vista Coach Móvil)
 ├── index.html                                       # [R4] Prototipo Web Interactivo (Vista Alumno + Vista Coach)
 ├── css\

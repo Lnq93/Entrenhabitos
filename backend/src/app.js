@@ -16,10 +16,21 @@ export function createApp({ db }) {
     ? true
     : config.corsOrigin.split(',').map((origin) => origin.trim()).filter(Boolean);
 
+  const isDev = config.nodeEnv !== 'production';
+  const devLanRegex = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/;
+
   app.use(helmet());
   app.use(
     cors({
-      origin: allowedOrigins,
+      origin(origin, callback) {
+        if (!origin || allowedOrigins === true || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        if (isDev && devLanRegex.test(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true
     })
   );
