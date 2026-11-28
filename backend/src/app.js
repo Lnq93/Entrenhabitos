@@ -12,9 +12,13 @@ export function createApp({ db }) {
   const config = getConfig();
   const app = express();
 
-  const allowedOrigins = config.corsOrigin === '*'
+  const baseOrigins = config.corsOrigin === '*'
     ? true
     : config.corsOrigin.split(',').map((origin) => origin.trim()).filter(Boolean);
+
+  const allowedOrigins = Array.isArray(baseOrigins)
+    ? [...new Set([...baseOrigins, config.netlifySiteUrl, config.netlifyDeployPrimeUrl].filter(Boolean))]
+    : true;
 
   const isDev = config.nodeEnv !== 'production';
   const devLanRegex = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/;

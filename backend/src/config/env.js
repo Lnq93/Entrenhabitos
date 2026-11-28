@@ -8,15 +8,29 @@ const envPath = path.resolve(__dirname, '../../.env');
 
 dotenv.config({ path: envPath, quiet: true });
 
+function readEnv(key) {
+  try {
+    const netlifyVal = globalThis.Netlify?.env?.get?.(key);
+    if (netlifyVal !== undefined && netlifyVal !== '') {
+      return netlifyVal;
+    }
+  } catch {
+    // Fuera de contexto de request en Netlify Functions, usar process.env
+  }
+  return process.env[key] ?? '';
+}
+
 export function getConfig() {
   return {
-    port: Number(process.env.PORT || 4000),
-    nodeEnv: process.env.NODE_ENV || 'development',
-    corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-    jwtSecret: process.env.JWT_SECRET || 'entrenhabitos-dev-secret-only-local-fallback',
-    supabaseProjectRef: process.env.SUPABASE_PROJECT_REF || '',
-    supabaseUrl: process.env.SUPABASE_URL || '',
-    supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
-    databaseUrl: process.env.DATABASE_URL || ''
+    port: Number(readEnv('PORT') || 4000),
+    nodeEnv: readEnv('NODE_ENV') || 'development',
+    corsOrigin: readEnv('CORS_ORIGIN') || 'http://localhost:5173',
+    jwtSecret: readEnv('JWT_SECRET') || 'entrenhabitos-dev-secret-only-local-fallback',
+    supabaseProjectRef: readEnv('SUPABASE_PROJECT_REF') || '',
+    supabaseUrl: readEnv('SUPABASE_URL') || '',
+    supabasePublishableKey: readEnv('SUPABASE_PUBLISHABLE_KEY') || '',
+    databaseUrl: readEnv('DATABASE_URL') || '',
+    netlifySiteUrl: readEnv('URL') || '',
+    netlifyDeployPrimeUrl: readEnv('DEPLOY_PRIME_URL') || ''
   };
 }

@@ -14,7 +14,7 @@ function isLocalDatabaseUrl(databaseUrl) {
  * Crea un adaptador uniforme de base de datos PostgreSQL usando pg.Pool.
  * @param {string} databaseUrl URI de conexion PostgreSQL (Supabase Pooler o local)
  */
-export function createPgDb(databaseUrl) {
+export function createPgDb(databaseUrl, options = {}) {
   if (!databaseUrl || databaseUrl.includes('[TU_DB_PASSWORD]')) {
     throw new Error(
       'DATABASE_URL no configurada o contiene el marcador [TU_DB_PASSWORD]. Configura backend/.env con la URI del Session Pooler de Supabase.'
@@ -24,9 +24,9 @@ export function createPgDb(databaseUrl) {
   const pool = new Pool({
     connectionString: databaseUrl,
     ssl: isLocalDatabaseUrl(databaseUrl) ? false : { rejectUnauthorized: false },
-    max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000
+    max: options.max ?? 10,
+    idleTimeoutMillis: options.idleTimeoutMillis ?? 30000,
+    connectionTimeoutMillis: options.connectionTimeoutMillis ?? 10000
   });
 
   return {
