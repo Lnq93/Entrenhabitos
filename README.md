@@ -33,9 +33,12 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R5_ELICITACION_Y_DESCUBRIMIENTO_PRODUCTO.md  # [R5] Cuestionario de Elicitación con el Cliente + Matriz de Decisiones e Ideas
 │   ├── R6_ARQUITECTURA_TECNICA_REACT_SQL.md         # [R6] Arquitectura de Producción: JS, React, React Native + Base de Datos SQL
 │   ├── R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md     # [R7] Guion de Entrevista con Lic. Mariano Cáceres (@entrenhabitos) + Validación Prototipo v2.2
-│   └── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
+│   ├── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
+│   └── R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md # [R9] Marco Legal República Argentina (Ley 25.326/AAIP, 24.240) y Ciberseguridad
 ├── backend\                                         # [Fase 1] API REST Node.js + Express + SQL PostgreSQL/Supabase (12 tablas)
 ├── frontend\                                        # [Fase 2] Web App Adaptativa React + Vite + Tailwind CSS + PWA
+├── netlify\functions\api.mjs                        # [Deploy] Adaptador Serverless Netlify Functions para API Node.js + Supabase
+├── netlify.toml                                     # [Deploy] Configuración de build, redirects /api/* y SPA fallback en Netlify
 ├── iniciar_app.ps1                                  # [Fase 3] Script de arranque en vivo Backend (Supabase) + Frontend (PC/Wi-Fi)
 ├── Entrenhabitos-Prototipo.apk                      # Aplicativo Nativo Android (v2.2.0 - Vista Cliente + Vista Coach Móvil)
 ├── index.html                                       # [R4] Prototipo Web Interactivo (Vista Alumno + Vista Coach)
@@ -87,6 +90,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 7. **[`docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md`](docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md) — Fase 1 (Backend Supabase/Node.js) y Fase 2 (Frontend Web Adaptativo PWA)**
    - **Modelo de Seguridad en 4 Capas:** Protección `.gitignore` para secretos locales, Frontend Zero-Secrets, RLS Fail-Closed en las 12 tablas de Supabase y RBAC + `scrypt` + JWT en Express.
    - **Backend (`backend/`) y Frontend (`frontend/`):** Esquema SQL extendido con anclaje horario y prescripciones en vivo Coach → Alumno, más aplicación web adaptativa Mobile-First + Escritorio en React + Vite + Tailwind PWA.
+
+8. **[`docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`](docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md) — Cumplimiento Legal en la República Argentina y Protocolo de Ciberseguridad (R9)**
+   - **Marco Normativo Argentino:** Ley `25.326` (Datos Sensibles Art. 7, RLNP Art. 21, Derechos ARCO), **Res. AAIP `47/2018`** (Seguridad Informática), Transferencia Internacional (**Disp. `60-E/2016`** y **Res. `198/2023`**), Ley `24.240` (Botón de Arrepentimiento), Deslinde Médico/Psicología (`Ley 23.277` / `26.529`), Propiedad Intelectual (`11.723` DNDA / `22.362` INPI) y `Ley 26.388` (Ciberdelitos).
+   - **Plan de Implementación + Pentesting Defensivo:** Políticas B2C y B2B listas, módulo ARCO, Torre de Control `ADMIN` y batería de ataques simulados OWASP contra entorno controlado.
 
 ---
 
