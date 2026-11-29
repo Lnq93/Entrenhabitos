@@ -2,7 +2,7 @@
 
 > **Promesa de Producto:** *«Descubrí qué te hace abandonar la rutina y construí un sistema para mantenerlo en tu vida».*
 
-**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js), Fase 2 (Web App React+Vite PWA) y Fase 3 (Integración Cloud E2E) completadas y verificadas  
+**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js), Fase 2 (Web App React+Vite PWA), Fase 3 (Integración Cloud + Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)) y R9 (Marco Legal AR + Ciberseguridad) documentados  
 **Enfoque Estratégico:** Acompañamiento Híbrido 1-a-1 de Marca Personal (Fase 1) $\rightarrow$ Automatización Conductual (Fase 2) $\rightarrow$ Plataforma SaaS B2C/B2B2C (Fase 3)
 
 ---
@@ -87,13 +87,13 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
    - **Triangulación Estratégica:** Cruce entre el `Borrador Marca Personal Entrenhábitos.pdf`, el perfil real del **Lic. Mariano David Cáceres (`@entrenhabitos` — Neuropsicólogo & Personal Trainer)** y el prototipo móvil dual `v2.2.0` (`🏋️‍♂️ Vista Cliente` + `📋 Vista Coach Móvil`).
    - **20 Preguntas Guiadas Pantalla por Pantalla** para recorrer el prototipo en vivo durante la entrevista y **5 Propuestas Diferenciadoras** inspiradas en su marca personal (*Cápsulas de Neuro-Rescate en Audio/Video de 45s*, *Intención de Implementación y Gestión del Tiempo*, *Modo Época de Exámenes/Estrés*, *Acuerdo Quincenal Fijado* y *Paleta Cobalt & Gold*).
 
-7. **[`docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md`](docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md) — Fase 1 (Backend Supabase/Node.js) y Fase 2 (Frontend Web Adaptativo PWA)**
+7. **[`docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md`](docs/R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md) — Fase 1 (Backend Supabase/Node.js), Fase 2 (Frontend Web Adaptativo PWA) y Despliegue Beta Netlify**
    - **Modelo de Seguridad en 4 Capas:** Protección `.gitignore` para secretos locales, Frontend Zero-Secrets, RLS Fail-Closed en las 12 tablas de Supabase y RBAC + `scrypt` + JWT en Express.
-   - **Backend (`backend/`) y Frontend (`frontend/`):** Esquema SQL extendido con anclaje horario y prescripciones en vivo Coach → Alumno, más aplicación web adaptativa Mobile-First + Escritorio en React + Vite + Tailwind PWA.
+   - **Backend (`backend/`), Frontend (`frontend/`) y Beta Pública:** Esquema SQL extendido con anclaje horario y prescripciones en vivo Coach → Alumno, Web App PWA Mobile-First + Escritorio desplegada en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app) (`netlify/functions/api.mjs` + Supabase Cloud).
 
-8. **[`docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`](docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md) — Cumplimiento Legal en la República Argentina y Protocolo de Ciberseguridad (R9)**
+8. **[`docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`](docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md) y [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md) — Cumplimiento Legal en la República Argentina y Protocolo de Ciberseguridad (R9)**
    - **Marco Normativo Argentino:** Ley `25.326` (Datos Sensibles Art. 7, RLNP Art. 21, Derechos ARCO), **Res. AAIP `47/2018`** (Seguridad Informática), Transferencia Internacional (**Disp. `60-E/2016`** y **Res. `198/2023`**), Ley `24.240` (Botón de Arrepentimiento), Deslinde Médico/Psicología (`Ley 23.277` / `26.529`), Propiedad Intelectual (`11.723` DNDA / `22.362` INPI) y `Ley 26.388` (Ciberdelitos).
-   - **Plan de Implementación + Pentesting Defensivo:** Políticas B2C y B2B listas, módulo ARCO, Torre de Control `ADMIN` y batería de ataques simulados OWASP contra entorno controlado.
+   - **Borradores Listos + Plan de Implementación + Pentesting Defensivo:** Políticas B2C y Anexo B2B (gimnasios/empresas), checkboxes de consentimiento, Términos y Descargo Médico en [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md), módulo ARCO, Torre de Control `ADMIN` y batería de ataques simulados OWASP contra entorno controlado.
 
 ---
 

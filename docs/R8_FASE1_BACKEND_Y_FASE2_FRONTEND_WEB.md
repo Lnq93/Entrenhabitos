@@ -102,3 +102,24 @@ Construido con **React + Vite + Tailwind CSS + Lucide Icons + PWA (`manifest.web
 * **Suite E2E contra Supabase Cloud (`backend/tests/supabase.integration.test.mjs`):** Ejecuta un ciclo real completo (registro temporal, onboarding, anclaje horario, check-in `missed` con intervención `INT_02`, calibración bayesiana, prescripción `SEMANA_DESCARGA` + lectura UTC y entrevista 1-a-1 hasta su reapertura con `completada_en = NULL`), limpiando el usuario temporal en cascada al terminar para preservar los 5 perfiles demo intactos.
 * **Soporte Móvil LAN sin APK:** CORS dinámico en desarrollo (`localhost`, `127.0.0.1` y rangos LAN `192.168.x.x` / `10.x.x.x`) + lanzador `iniciar_app.ps1` en la raíz para iniciar Backend (puerto `4000`) + Frontend Vite PWA accesible desde PC (`http://localhost:5173`) y celular en el mismo Wi-Fi (`http://<IP_LAN>:5173`).
 
+---
+
+## 6. Despliegue en Vivo en Netlify (`https://entrenhabitos-app.netlify.app`), Guía de Instalación PWA y Seguridad
+
+* **Beta Pública 100% Cloud (sin PC encendida):** Desplegada en **[`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)** (Deploy listo `6b0b6df7c7b5b342e6414844`, Proyecto Netlify `entrenhabitos-app` / `0eca41d2-21af-4dff-9593-aaa37325b0da`, visibilidad pública habilitada sin SSO de equipo para acceso directo del cliente).
+* **Arquitectura Serverless + Supabase Cloud:**
+  * `frontend/dist` servido por CDN HTTPS de Netlify con SPA fallback (`/* -> /index.html`).
+  * `netlify/functions/api.mjs` → `backend/src/serverless.js` (`serverless-http` + Express API normalizando rutas `/.netlify/functions/api/*` a `/api/*` mediante redirect `/api/*` con `force = true` en `netlify.toml`).
+  * `backend/src/config/env.js`: lectura prioritaria de `globalThis.Netlify?.env` / `process.env` en runtime serverless y guarda sobre `import.meta?.url` para compatibilidad con `esbuild` CommonJS.
+* **Verificación HTTP en Vivo Post-Despliegue:**
+  * `GET /` (`200`, SPA HTML cargando `Entrenhábitos`), `GET /manifest.webmanifest` (`200`), `GET /icons/icon-192.png` (`200`).
+  * `GET /api/health` (`200`, `{"status":"ok","dbEngine":"pg"}` contra Supabase Cloud).
+  * `GET /api/auth/demo-accounts` (`200`, 5 cuentas demo `COACH` / `ALUMNO`), `POST /api/auth/demo-login` (`200`, JWT válido), `GET /api/auth/me` (`200`) y `GET /api/coach/dashboard` (`200`).
+* **Cómo Instala la App el Cliente como PWA (sin APK ni tiendas):**
+  * **Android (Chrome):** Abrir [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app) → menú `⋮` → **«Instalar aplicación»** (o *Agregar a la pantalla principal*).
+  * **iPhone / iPad (Safari):** Abrir el enlace en Safari → botón **Compartir** (`□↑`) → **«Agregar a inicio»** (*Add to Home Screen*).
+  * **PC / Notebook (Chrome o Edge):** Abrir el enlace → clic en el icono **Instalar** en la barra de direcciones.
+* **Higiene de Secretos y Zero-Secrets en Git:**
+  * `.gitignore` excluye `.env`, `backend/.env`, `frontend/.env` y `.netlify/`; ningún secreto ni credencial de Supabase vive en el repositorio Git ni en el bundle del frontend.
+  * Las subidas limpias a Netlify deben realizarse desde un índice exportado (`git checkout-index`) o build conectado a Git para evitar que `@netlify/mcp` empaquete archivos `.env` locales ignorados por Git; si existieron builds fallidos previos antes de exportar en limpio, rotar la contraseña de base de datos en Supabase y actualizar `DATABASE_URL` en Netlify Settings.
+
