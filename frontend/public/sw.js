@@ -1,10 +1,16 @@
-const CACHE_NAME = 'entrenhabitos-pwa-v1';
+const CACHE_NAME = 'entrenhabitos-pwa-__SW_BUILD_ID__';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -18,8 +24,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Nunca cachear mutaciones ni endpoints /api (mantener datos clinicos siempre frescos)
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  // Nunca cachear mutaciones, /api, version.json ni sw.js
+  if (
+    event.request.method !== 'GET' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/version.json' ||
+    url.pathname === '/sw.js'
+  ) {
     return;
   }
 

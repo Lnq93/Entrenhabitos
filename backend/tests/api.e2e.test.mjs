@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { createPgliteDb } from '../src/db/pool.js';
 import { createApp } from '../src/app.js';
+import { ensureAdminUser } from '../src/db/ensureAdmin.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,10 +36,12 @@ test.before(async () => {
   pglite = new PGlite();
   const schemaSql = await fs.readFile(path.join(sqlDir, '001_initial_extended_schema.sql'), 'utf8');
   const legalSql = await fs.readFile(path.join(sqlDir, '003_legal_compliance_arco.sql'), 'utf8');
+  const adminAuditSql = await fs.readFile(path.join(sqlDir, '004_admin_security_audit.sql'), 'utf8');
   const seedSql = await fs.readFile(path.join(sqlDir, '002_seed_demo_data.sql'), 'utf8');
 
   await pglite.exec(schemaSql);
   await pglite.exec(legalSql);
+  await pglite.exec(adminAuditSql);
   // Ejecutar semilla dos veces seguidas para demostrar 100% idempotencia
   await pglite.exec(seedSql);
   await pglite.exec(seedSql);
@@ -510,4 +513,113 @@ test('6. Cumplimiento Legal AR, Consentimiento Obligatorio, Boton de Arrepentimi
   assert.equal(delReceipt.rows[0].email_contacto, null);
   assert.equal(delReceipt.rows[0].nombre_solicitante, null);
   assert.equal(delReceipt.rows[0].estado, 'completada');
+});
+
+test('7. Modulo Privado ADMIN (Torre de Control), Auditoria de Seguridad y Ciclo de Solicitudes Legales', async () => {
+  // 7.1 Provisionar ADMIN en base local y comprobar que nunca aparece en demo-accounts
+  const initialAdminPwd = 'AdminSuperSegura2026!';
+  await ensureAdminUser(db, {
+    email: 'admin@entrenhabitos.app',
+    password: initialAdminPwd,
+    nombre: 'Admin Principal Test'
+  });
+
+  const demosRes = await apiFetch('/api/auth/demo-accounts');
+  assert.equal(demosRes.status, 200);
+  assert.equal(demosRes.data.accounts.some((a) => a.rol === 'ADMIN'), false);
+
+  // 7.2 Login fallido (401) registra evento LOGIN_FAILED en logs_seguridad_auditoria sin guardar password
+  const wrongSecret = 'ClaveErroneaUltraSecreta999';
+  const badLogin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'admin@entrenhabitos.app', password: wrongSecret }
+  });
+  assert.equal(badLogin.status, 401);
+
+  // 7.3 ALUMNO y COACH reciben 403 en rutas ADMIN y generan eventos RBAC_FORBIDDEN
+  const martinLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { codigoExterno: 'alumno_martin' }
+  });
+  const coachLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { codigoExterno: 'coach_mariano' }
+  });
+
+  for (const endpoint of ['/api/admin/telemetry', '/api/admin/security-logs', '/api/admin/legal-audit']) {
+    const resStudent = await apiFetch(endpoint, { token: martinLogin.data.token });
+    assert.equal(resStudent.status, 403);
+    const resCoach = await apiFetch(endpoint, { token: coachLogin.data.token });
+    assert.equal(resCoach.status, 403);
+  }
+
+  // 7.4 Login real ADMIN (200) y consulta de Telemetria + RLS + Logs + Auditoria Legal
+  const adminLogin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'admin@entrenhabitos.app', password: initialAdminPwd }
+  });
+  assert.equal(adminLogin.status, 200);
+  assert.equal(adminLogin.data.user.rol, 'ADMIN');
+  const adminToken = adminLogin.data.token;
+
+  const telRes = await apiFetch('/api/admin/telemetry', { token: adminToken });
+  assert.equal(telRes.status, 200);
+  assert.ok(telRes.data.dbLatencyMs >= 0);
+  assert.equal(telRes.data.rlsStatus.todasProtegidas, true);
+  assert.ok(telRes.data.rlsStatus.totalTablas >= 15);
+  assert.ok(telRes.data.usuarios.admins >= 1);
+  assert.ok(telRes.data.seguridad24h.fallosAuth401 >= 1);
+  assert.ok(telRes.data.seguridad24h.rechazosRbac403 >= 6);
+
+  const logsRes = await apiFetch('/api/admin/security-logs?limit=50', { token: adminToken });
+  assert.equal(logsRes.status, 200);
+  const codes = logsRes.data.logs.map((l) => l.codigo_evento);
+  assert.ok(codes.includes('LOGIN_FAILED'));
+  assert.ok(codes.includes('RBAC_FORBIDDEN'));
+  assert.ok(codes.includes('ADMIN_LOGIN'));
+  assert.equal(
+    logsRes.data.logs.some((l) => (l.detalle_sanitizado || '').includes(wrongSecret)),
+    false
+  );
+
+  // 7.5 Auditoria legal y ciclo completar/reabrir solicitud (limpiando resuelto_en al reabrir)
+  const auditRes = await apiFetch('/api/admin/legal-audit', { token: adminToken });
+  assert.equal(auditRes.status, 200);
+  assert.ok(auditRes.data.solicitudes.length >= 1);
+  const sampleReq = auditRes.data.solicitudes[0];
+
+  const completeReq = await apiFetch(`/api/admin/legal-requests/${sampleReq.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { estado: 'completada', notaAdmin: 'Verificado por Administrador.' }
+  });
+  assert.equal(completeReq.status, 200);
+  assert.equal(completeReq.data.solicitud.estado, 'completada');
+  assert.ok(completeReq.data.solicitud.resuelto_en);
+
+  const reopenReq = await apiFetch(`/api/admin/legal-requests/${sampleReq.id}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { estado: 'en_revision' }
+  });
+  assert.equal(reopenReq.status, 200);
+  assert.equal(reopenReq.data.solicitud.estado, 'en_revision');
+  assert.equal(reopenReq.data.solicitud.resuelto_en, null);
+
+  // 7.6 Rotacion de clave ADMIN y re-login exitoso con la nueva clave
+  const rotatedPwd = 'AdminNuevaClaveSegura2026!';
+  const pwdRes = await apiFetch('/api/admin/me/password', {
+    method: 'PATCH',
+    token: adminToken,
+    body: { currentPassword: initialAdminPwd, newPassword: rotatedPwd }
+  });
+  assert.equal(pwdRes.status, 200);
+  assert.equal(pwdRes.data.updated, true);
+
+  const reloginRes = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'admin@entrenhabitos.app', password: rotatedPwd }
+  });
+  assert.equal(reloginRes.status, 200);
+  assert.equal(reloginRes.data.user.rol, 'ADMIN');
 });

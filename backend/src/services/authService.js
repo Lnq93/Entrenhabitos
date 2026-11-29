@@ -3,6 +3,7 @@ import { AppError } from '../utils/errors.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { signToken } from '../middleware/auth.js';
 import { recordRegistrationConsent } from './legalService.js';
+import { recordSecurityEvent } from './auditService.js';
 
 function sanitizeUser(row) {
   if (!row) return null;
@@ -66,7 +67,7 @@ export async function loginWithDemoAccount(db, identifier) {
   return { token, user: sanitizeUser(user) };
 }
 
-export async function loginWithCredentials(db, { email, password }) {
+export async function loginWithCredentials(db, { email, password }, clientMeta = {}) {
   const normalizedEmail = String(email || '').trim().toLowerCase();
   const { rows } = await db.query(
     `SELECT * FROM usuarios WHERE LOWER(email) = $1 AND activo = TRUE`,
@@ -76,6 +77,21 @@ export async function loginWithCredentials(db, { email, password }) {
   const user = rows[0];
   if (!user || !verifyPassword(password, user.password_hash)) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Correo o contrasena incorrectos');
+  }
+
+  if (user.rol === 'ADMIN') {
+    await recordSecurityEvent(db, {
+      nivel: 'INFO',
+      codigoEvento: 'ADMIN_LOGIN',
+      metodo: 'POST',
+      ruta: '/api/auth/login',
+      statusHttp: 200,
+      usuarioId: user.id,
+      rolActor: 'ADMIN',
+      ipOrigen: clientMeta.ipOrigen || null,
+      userAgent: clientMeta.userAgent || null,
+      detalle: 'Inicio de sesion exitoso en Torre de Control ADMIN'
+    });
   }
 
   const token = signToken(user);

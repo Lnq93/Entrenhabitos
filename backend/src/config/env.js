@@ -48,6 +48,9 @@ export function getConfig() {
     supabasePublishableKey: readEnv('SUPABASE_PUBLISHABLE_KEY') || '',
     databaseUrl: readEnv('DATABASE_URL') || '',
     netlifySiteUrl: readEnv('URL') || '',
-    netlifyDeployPrimeUrl: readEnv('DEPLOY_PRIME_URL') || ''
+    netlifyDeployPrimeUrl: readEnv('DEPLOY_PRIME_URL') || '',
+    adminEmail: readEnv('ADMIN_EMAIL') || 'admin@entrenhabitos.app',
+    adminPassword: readEnv('ADMIN_PASSWORD') || '',
+    adminName: readEnv('ADMIN_NAME') || 'Administrador Entrenhabitos'
   };
 }

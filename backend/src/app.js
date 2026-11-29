@@ -7,7 +7,8 @@ import { createCatalogsRouter } from './routes/catalogs.routes.js';
 import { createStudentsRouter } from './routes/students.routes.js';
 import { createCoachRouter } from './routes/coach.routes.js';
 import { createLegalRouter } from './routes/legal.routes.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { createAdminRouter } from './routes/admin.routes.js';
+import { createErrorHandler } from './middleware/errorHandler.js';
 
 export function createApp({ db }) {
   const config = getConfig();
@@ -60,6 +61,7 @@ export function createApp({ db }) {
   app.use('/api/students', createStudentsRouter(db));
   app.use('/api/coach', createCoachRouter(db));
   app.use('/api/legal', createLegalRouter(db));
+  app.use('/api/admin', createAdminRouter(db));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({
@@ -70,6 +72,6 @@ export function createApp({ db }) {
     });
   });
 
-  app.use(errorHandler);
+  app.use(createErrorHandler(db));
   return app;
 }

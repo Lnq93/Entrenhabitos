@@ -38,6 +38,24 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
    * Accesible directamente mediante rutas públicas `/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento` (y desde el footer de login o botón de escudo en Alumno/Coach).
    * En el formulario de creación de cuenta (`Nuevo Alumno`), los dos checkboxes obligatorios permanecen **sin pre-tildar** por diseño legal.
 
+### 4. Proceso 2: Módulo Privado `ADMIN` («Torre de Control y Seguridad») y Aviso Controlado de Actualización PWA
+1. **Esquema SQL (`backend/sql/004_admin_security_audit.sql` — `15` tablas con RLS en Supabase Cloud y PGlite):**
+   * Tabla `logs_seguridad_auditoria` con índices por fecha, status HTTP y código de evento, protegida con `ENABLE ROW LEVEL SECURITY`.
+2. **Auditoría Determinista y API Privada (`auditService.js`, `errorHandler.js`, `adminService.js`, `admin.routes.js`, `ensureAdmin.js`):**
+   * `createErrorHandler(db)` persiste de manera síncrona (`await`) eventos `401` (`LOGIN_FAILED` / `UNAUTHORIZED_ACCESS`), `403` (`RBAC_FORBIDDEN`), `429` (`RATE_LIMITED`) y `>= 500` antes de responder JSON (compatibilidad serverless garantizada).
+   * `loginWithCredentials` audita inicios exitosos `ADMIN_LOGIN` sin almacenar contraseñas ni tokens en los detalles.
+   * Endpoints protegidos globalmente por `requireRole('ADMIN')`: `GET /api/admin/telemetry` (latencia `ms`, conteos de usuarios/riesgo/actividad y verificación en vivo de `pg_tables` `rowsecurity`), `GET /api/admin/security-logs`, `GET /api/admin/legal-audit`, `PATCH /api/admin/legal-requests/:id` (al reabrir limpia `resuelto_en = NULL`) y `PATCH /api/admin/me/password`.
+   * Cuenta `admin_principal` (`admin@entrenhabitos.app`, `es_demo = FALSE`) aprovisionada vía `npm.cmd run db:admin` con clave generada fuera de Git y ausente del listado demo público.
+3. **Sistema de Aviso de Actualización PWA («Instalar ahora» / «Luego»):**
+   * [`frontend/public/sw.js`](../frontend/public/sw.js) elimina `self.skipWaiting()` automático en `install` y responde únicamente al mensaje explícito `SKIP_WAITING` del usuario, sin cachear `/api/`, `/version.json` ni `/sw.js`.
+   * [`frontend/vite.config.js`](../frontend/vite.config.js) emite `dist/version.json` con `buildId` por compilación e inyecta ese `buildId` en `dist/sw.js`; [`netlify.toml`](../netlify.toml) aplica `Cache-Control = "no-cache, no-store, must-revalidate"` a ambos archivos.
+   * [`useAppUpdate.js`](../frontend/src/hooks/useAppUpdate.js) + [`UpdatePromptBanner.jsx`](../frontend/src/components/UpdatePromptBanner.jsx) notifican cuando hay versión nueva al abrir o volver a la app: **«Instalar ahora»** actualiza limpiando caché y recargando sin perder el JWT en `localStorage`, mientras **«Luego»** pospone el aviso en `sessionStorage`.
+4. **Consola Web [`AdminShell.jsx`](../frontend/src/views/admin/AdminShell.jsx):**
+   * 4 pestañas (*Telemetría*, *Seguridad*, *Auditoría ARCO*, *Acceso Admin*) + navegación superior en móviles + alternancia controlada hacia *Panel Coach* con botón de retorno.
+
+### 5. Trazabilidad Visual Completa Requerimientos ↔ Sistema Real (`R10`)
+* Creados [`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) (mapa Mermaid, cruce de los 5 pilares del cliente, matriz `RF-01..RF-18` y `RNF-01..RNF-06`, guía visual pantalla por pantalla y listado de 10 extras implementados fuera del SRS) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html) (Archify interactivo con pestaña inicial en lenguaje simple sin tecnicismos para reuniones con el cliente).
+
 ---
 
 ## Recetas Probadas Listas para Sumar a `Guia_Ingenieria_IA`
@@ -60,13 +78,20 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
    * *En criollo:* Si tu app guarda datos de energía, salud o hábitos en Argentina, necesitás casillas de permiso sin pre-tildar, explicar si los servidores están afuera (ej. Brasil/EE. UU.), Botón de Arrepentimiento sin login y botones reales para que el usuario baje, corrija o borre sus datos.
    * *Término técnico:* Cumplimiento Ley N° 25.326 (Arts. 2, 7, 12, 14, 16, 25), Res. AAIP 47/2018 y Ley 24.240 / Res. 424/2020 mediante tabla inmutable `consentimientos_legales`, exportación JSON sin `password_hash` y borrado en cascada con anonimización de comprobantes históricos.
    * *Qué error evita:* Demoras legales o reclamos ante AAIP / Defensa del Consumidor y aparición de correos personales residuales después de borrar una cuenta.
+5. **Torre de Control Privada `ADMIN` con Auditoría Síncrona Serverless**
+   * *En criollo:* Guardá los intentos fallidos de ingreso y bloqueos de permiso antes de contestarle al atacante, en un panel oculto que jamás aparezca entre las cuentas demo.
+   * *Término técnico:* Middleware `async createErrorHandler(db)` ejecutando `await recordSecurityEvent(db, ...)` antes de `res.status(...).json(...)` sobre tabla `logs_seguridad_auditoria` con `RLS`, más rutas protegidas `requireRole('ADMIN')`.
+   * *Qué error evita:* Que las funciones serverless congelen eventos post-respuesta antes de grabarlos en PostgreSQL o que cuentas demo expongan privilegios administrativos.
+6. **Aviso de Actualización PWA Sin Sorpresas («Instalar ahora / Luego»)**
+   * *En criollo:* No recargues la app de golpe mientras la persona está entrenando o cargando datos: avisale arriba cuando haya cambios y dejala elegir «Instalar ahora» o «Luego».
+   * *Término técnico:* Service Worker sin `self.skipWaiting()` automático en `install`, emisión de `version.json` con `buildId` por compilación Vite, headers `no-cache` en hosting y transición controlada vía `postMessage({ type: 'SKIP_WAITING' })`.
+   * *Qué error evita:* Pérdida de pantallas a mitad de uso y caché vieja atrapada en teléfonos Android/iOS tras un nuevo deploy.
 
 ---
 
 ## Prompts de Continuidad para Próximas Sesiones
 
-### Prompt — Proceso 2: Módulo Privado `ADMIN` ("Torre de Control y Seguridad")
-> *"Siguiendo `docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md` y `docs/BITACORA_DESARROLLO.md`, implementá el Proceso 2: creá la migración SQL `logs_seguridad_auditoria`, el middleware de auditoría para intentos `401`/`403`/`429`/`5xx`, los endpoints protegidos exclusivos `requireRole('ADMIN')` (`/api/admin/telemetry`, `/api/admin/security-logs`, `/api/admin/legal-audit`) y una consola web `AdminShell` separada e inaccesible para alumnos y coaches demos. Ejecutá los tests E2E en PGlite y Supabase y documentá todo."*
+### Prompt — Proceso 2: Módulo Privado `ADMIN` ("Torre de Control y Seguridad") ✅ COMPLETADO (28/11/2026)
 
 ### Prompt — Proceso 3: Hardening OWASP API y Batería de Ataques Simulados
 > *"Siguiendo el Protocolo de Ciberseguridad de `docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`, aplicá el hardening completo en `backend/src/app.js` (rate limit estricto en `/api/auth/*` y `/api/legal/arrepentimiento`, CSP estricta en `helmet`, límite JSON `100kb` → `413` y sanitización de logs) y creá + ejecutá la suite `backend/tests/security.pentest.test.mjs` únicamente contra entorno local efímero (`localhost`/PGlite) simulando IDOR, SQLi, XSS almacenado, manipulación de JWT / `alg: none`, fuerza bruta (`429`) y payload bomb (`413`). Verificá todas las suites y documentá los resultados."*

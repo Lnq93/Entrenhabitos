@@ -259,14 +259,45 @@ test('3. Viaje E2E completo en Supabase Cloud con alumno temporal aislado', asyn
   assert.equal(reopenRes.data.interview.completadaEn, null);
 });
 
-test('4. Cleanup en cascada deja la base Supabase limpia con los 5 usuarios demo', async () => {
+test('4. Cleanup en cascada deja la base Supabase limpia y verifica aislamiento ADMIN', async () => {
   assert.ok(tempUserId, 'Debe existir usuario temporal previo');
   await db.query(`DELETE FROM usuarios WHERE id = $1`, [tempUserId]);
   tempUserId = null;
 
   const { rows } = await db.query(
-    `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE es_demo = TRUE)::int AS demos FROM usuarios`
+    `SELECT
+       COUNT(*) FILTER (WHERE rol != 'ADMIN')::int AS no_admin,
+       COUNT(*) FILTER (WHERE es_demo = TRUE)::int AS demos,
+       COUNT(*) FILTER (WHERE rol = 'ADMIN')::int AS admins
+     FROM usuarios`
   );
-  assert.equal(rows[0].total, 5);
+  assert.equal(rows[0].no_admin, 5);
   assert.equal(rows[0].demos, 5);
+  assert.ok(rows[0].admins >= 1);
+
+  const coachLogin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'coach@entrenhabitos.app', password: 'entrenhabitos123' }
+  });
+  const forbiddenAdmin = await apiFetch('/api/admin/telemetry', { token: coachLogin.data.token });
+  assert.equal(forbiddenAdmin.status, 403);
+
+  const cfg = getConfig();
+  if (cfg.adminPassword) {
+    const adminLogin = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: { email: cfg.adminEmail, password: cfg.adminPassword }
+    });
+    assert.equal(adminLogin.status, 200);
+    assert.equal(adminLogin.data.user.rol, 'ADMIN');
+
+    const tel = await apiFetch('/api/admin/telemetry', { token: adminLogin.data.token });
+    assert.equal(tel.status, 200);
+    assert.equal(tel.data.rlsStatus.todasProtegidas, true);
+    assert.ok(tel.data.rlsStatus.totalTablas >= 15);
+
+    const logs = await apiFetch('/api/admin/security-logs?limit=10', { token: adminLogin.data.token });
+    assert.equal(logs.status, 200);
+    assert.ok(Array.isArray(logs.data.logs));
+  }
 });

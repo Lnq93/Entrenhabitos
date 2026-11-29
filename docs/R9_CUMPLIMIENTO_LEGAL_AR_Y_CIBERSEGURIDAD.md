@@ -122,3 +122,15 @@ Completado el **28/11/2026**:
    - Acceso directo por URL pública (`/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento`), footer legal en pantalla de acceso, checkboxes sin pre-tildar en registro y acceso desde el botón de escudo en Alumno y Coach.
 4. **Suites Verificadas:** `api.e2e.test.mjs` (`6/6 PASS` incluyendo Test 6 legal completo), `supabase.integration.test.mjs` (`4/4 PASS` en vivo contra Supabase Cloud), `serverless.test.mjs` (`1/1 PASS`), `tests/e2e_verification.mjs` (`43/43 PASS`) y `vite build` (`2189` módulos).
 
+---
+
+## 7. Estado de Implementación Verificada — Proceso 2 (Torre de Control `ADMIN`, Auditoría `004` y Actualización PWA Controlada)
+
+Completado el **28/11/2026**:
+
+1. **Esquema SQL (`backend/sql/004_admin_security_audit.sql`):** tabla `logs_seguridad_auditoria` (`15/15` tablas en Supabase Cloud con `ENABLE ROW LEVEL SECURITY`).
+2. **Auditoría Determinista (`backend/src/services/auditService.js`, `backend/src/middleware/errorHandler.js`):** captura síncrona pre-respuesta de intentos `401`, `403`, `429`, `>= 500` y accesos exitosos `ADMIN_LOGIN` sanitizando rutas, tokens y contraseñas.
+3. **Endpoints Privados (`backend/src/routes/admin.routes.js`, `adminService.js`) y Provisioning (`ensureAdmin.js`):** protegidos globalmente por `requireRole('ADMIN')` para telemetría DB/RLS, visor filtrado de logs, auditoría y gestión de trámites ARCO/Arrepentimiento y rotación de contraseña admin (`admin_principal` fuera de cuentas demo).
+4. **Consola `AdminShell.jsx` + Actualización PWA Sin Sorpresas (`useAppUpdate.js`, `UpdatePromptBanner.jsx`, `sw.js`, `vite.config.js`):** panel privado con 4 pestañas + aviso de nueva versión con opciones **«Instalar ahora»** / **«Luego»**.
+5. **Suites Verificadas:** `api.e2e.test.mjs` (`7/7 PASS` incluyendo Test 7 de Torre de Control `ADMIN` y auditoría), `supabase.integration.test.mjs` (`4/4 PASS`), `serverless.test.mjs` (`1/1 PASS`), `tests/e2e_verification.mjs` (`43/43 PASS`) y `vite build` (`2192` módulos, `version.json` y `sw.js` validados).
+

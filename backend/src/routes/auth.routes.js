@@ -66,7 +66,7 @@ export function createAuthRouter(db) {
   router.post('/login', async (req, res, next) => {
     try {
       const parsed = loginSchema.parse(req.body);
-      const result = await loginWithCredentials(db, parsed);
+      const result = await loginWithCredentials(db, parsed, extractClientMetadata(req));
       res.json(result);
     } catch (error) {
       next(error);

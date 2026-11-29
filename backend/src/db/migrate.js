@@ -10,7 +10,8 @@ const __dirname = path.dirname(__filename);
 export async function runMigrations(db) {
   const migrationFiles = [
     '001_initial_extended_schema.sql',
-    '003_legal_compliance_arco.sql'
+    '003_legal_compliance_arco.sql',
+    '004_admin_security_audit.sql'
   ];
   for (const fileName of migrationFiles) {
     const schemaPath = path.resolve(__dirname, '../../sql', fileName);

@@ -131,3 +131,12 @@ Construido con **React + Vite + Tailwind CSS + Lucide Icons + PWA (`manifest.web
 * **Capa Legal API + Frontend:** Router [`backend/src/routes/legal.routes.js`](../backend/src/routes/legal.routes.js) + componente [`frontend/src/components/TrustCenterModal.jsx`](../frontend/src/components/TrustCenterModal.jsx) con FAQ buscable, Privacidad B2C/B2B + AAIP, Términos con Deslinde Médico, Botón de Arrepentimiento público y autogestión completa ARCO.
 * **Adaptación de Navegación Móvil Anti-Solapamiento:** En pantallas `< md`, `StudentShell` y `CoachShell` integran la barra de pestañas dentro del header sticky superior (con `pb-16`/`pb-20` en vistas y modales) para evitar colisión táctil o visual con el badge flotante *"Powered by Netlify"* en la esquina inferior derecha del plan gratuito.
 
+---
+
+## 8. Proceso 2 — Torre de Control Privada `ADMIN`, Actualización PWA Controlada y Trazabilidad (`R10`)
+
+* **Migración `004_admin_security_audit.sql` (`15/15` tablas con RLS):** Incorpora `logs_seguridad_auditoria` con persistencia determinista en `createErrorHandler(db)` y `authService.js`.
+* **Consola Privada [`AdminShell.jsx`](../frontend/src/views/admin/AdminShell.jsx) + [`admin.routes.js`](../backend/src/routes/admin.routes.js):** Acceso exclusivo `rol === 'ADMIN'` (`admin_principal` aprovisionado por `npm.cmd run db:admin`, oculto en `/api/auth/demo-accounts`) con telemetría DB + verificación en vivo `pg_tables`, visor de eventos `401/403/5xx`, gestión de trámites ARCO y rotación de contraseña.
+* **Aviso de Actualización PWA (`v2.4.0`):** [`sw.js`](../frontend/public/sw.js) espera confirmación manual (`SKIP_WAITING`), [`vite.config.js`](../frontend/vite.config.js) emite `version.json` con `no-cache` en [`netlify.toml`](../netlify.toml) y [`UpdatePromptBanner.jsx`](../frontend/src/components/UpdatePromptBanner.jsx) ofrece **«Instalar ahora»** o **«Luego»**.
+* **Trazabilidad Completa Requerimientos ↔ Sistema:** Documentada en [`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) y su mapa visual HTML [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html).
+

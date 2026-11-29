@@ -8,7 +8,7 @@
   3. **Capa de Gestión y Gobernanza (R3)**: WBS de 4 niveles, Roadmap en 3 fases, Matriz de 8 riesgos críticos con mitigaciones, Sistema integral de KPIs en 3 capas.
   4. **Capa de Software / Prototipo Interactivo (R4)**: Frontend Zero-Build Vanilla ES6+ reactivo, interfaz "Athletic Precision" (Slate oscuro, Lima, Ámbar, Coral), sincronización bidireccional inmediata Alumno/Coach vía LocalStorage reactivo (`CustomEvent` + `storage` listener), 4 perfiles arquetípicos demo.
   5. **Capa de Verificación Automatizada (E2E & Tiers 1-5)**: Suite de pruebas programáticas nativas en Node 24 (`node:test` y `node:assert`) sin dependencias npm, ejecutable con `node tests/e2e_verification.mjs`.
-  6. **Capa Productiva Full-Stack + Cumplimiento Legal AR (Fases 1-3 & R8/R9)**: API Node.js/Express + PostgreSQL (Supabase Cloud `14` tablas con RLS, incluyendo `003_legal_compliance_arco.sql`), Web App PWA React+Vite+Tailwind desplegada en `https://entrenhabitos-app.netlify.app` (`netlify/functions/api.mjs`) y Centro de Confianza ARCO / Ley 25.326 / Ley 24.240.
+  6. **Capa Productiva Full-Stack + Cumplimiento Legal AR + Torre ADMIN (Fases 1-3 & R8/R9/R10)**: API Node.js/Express + PostgreSQL (Supabase Cloud `15` tablas con RLS, migraciones `001`, `003` y `004`), Web App PWA React+Vite+Tailwind desplegada en `https://entrenhabitos-app.netlify.app` (`netlify/functions/api.mjs`), Centro de Confianza ARCO / Ley 25.326, consola privada `AdminShell`, aviso de actualización PWA («Instalar ahora / Luego») y trazabilidad completa en `R10`.
 
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |
@@ -44,6 +44,7 @@
 | M7 | Backend Supabase Cloud + Web App React PWA (R8) | `backend/` Express+PostgreSQL (`12` tablas RLS), `frontend/` PWA responsive y suite `supabase.integration.test.mjs` | M6 | COMPLETED |
 | M8 | Despliegue Público Netlify + Rotación Claves | Sitio público `https://entrenhabitos-app.netlify.app`, Function `api.mjs`, guarda `import.meta.url` y staging limpio | M7 | COMPLETED |
 | M9 | Proceso 1 Legal AR + Centro de Confianza ARCO (R9) | Migración `003`, `/api/legal/*`, consentimientos obligatorios, `TrustCenterModal.jsx` (FAQ/ARCO/Arrepentimiento) y adaptación móvil | M8 | COMPLETED |
+| M10 | Proceso 2 `ADMIN`, Aviso PWA y Trazabilidad Visual (R10) | Migración `004`, `AdminShell.jsx`, `useAppUpdate.js` + `UpdatePromptBanner.jsx`, `R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md` y visualizador HTML | M9 | COMPLETED |
 
 ## Interface Contracts
 ### AppState ↔ UI Views (Alumno / Coach)
@@ -61,10 +62,10 @@
 ## Code Layout
 ```
 c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
-├── backend\                  # Express REST API, PostgreSQL/Supabase SQL (001, 002, 003), legal/ARCO y tests
-├── frontend\                 # React + Vite + Tailwind PWA + TrustCenterModal (Privacidad/FAQ/ARCO)
+├── backend\                  # Express REST API, PostgreSQL/Supabase SQL (001..004), legal/ARCO, ADMIN y tests
+├── frontend\                 # React + Vite + Tailwind PWA + TrustCenterModal + AdminShell + UpdatePromptBanner
 ├── netlify\functions\api.mjs # Adaptador serverless Netlify Functions
-├── docs\                     # R1-R9, R9_TEXTOS_LEGALES_LISTOS.md y BITACORA_DESARROLLO.md
+├── docs\                     # R1-R10, R9_TEXTOS_LEGALES_LISTOS.md, BITACORA_DESARROLLO.md y visualizador Archify HTML
 ├── css\, js\, index.html     # Prototipo Zero-Build R4 (intacto)
 ├── tests\e2e_verification.mjs
 ├── netlify.toml

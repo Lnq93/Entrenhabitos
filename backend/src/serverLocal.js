@@ -13,7 +13,12 @@ const sqlDir = path.resolve(__dirname, '../sql');
 const config = getConfig();
 const pglite = new PGlite();
 
-for (const sqlFile of ['001_initial_extended_schema.sql', '003_legal_compliance_arco.sql', '002_seed_demo_data.sql']) {
+for (const sqlFile of [
+  '001_initial_extended_schema.sql',
+  '003_legal_compliance_arco.sql',
+  '004_admin_security_audit.sql',
+  '002_seed_demo_data.sql'
+]) {
   const sql = await fs.readFile(path.join(sqlDir, sqlFile), 'utf8');
   await pglite.exec(sql);
 }

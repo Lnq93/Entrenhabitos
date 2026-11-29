@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrenhábitos — Visualizador de Trazabilidad Requerimientos vs. Sistema</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --lime: #84cc16;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --red: #f87171;
+    }
+    html.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --lime: #4d7c0f;
+      --cyan: #0e7490;
+      --amber: #b45309;
+      --violet: #6d28d9;
+      --red: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--lime); color: #090d16;
+      display: grid; place-items: center; font-weight: 900; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--cyan); }
+    .btn.active { background: var(--lime); color: #090d16; border-color: var(--lime); }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px; }
+    .summary-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .stat {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px;
+    }
+    .stat .val { font-size: 24px; font-weight: 900; }
+    .stat .lbl { font-size: 12px; color: var(--muted); }
+
+    /* Layout Archify Vista Simple + Inspector */
+    .split { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+    .canvas-wrap {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; position: relative; min-height: 520px;
+      display: flex; flex-direction: column;
+    }
+    .canvas-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--card);
+    }
+    .viewport {
+      flex: 1; overflow: hidden; cursor: grab; position: relative; min-height: 460px;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .viewport:active { cursor: grabbing; }
+    .stage {
+      transform-origin: 0 0;
+      padding: 24px;
+      width: 960px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .lane {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .lane h3 { margin: 0 0 4px 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--cyan); }
+    .node {
+      border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
+      background: var(--surface); cursor: pointer; transition: 0.15s ease;
+    }
+    .node:hover, .node.selected { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.25); }
+    .node strong { display: block; font-size: 13px; }
+    .node span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .inspector {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      position: sticky; top: 84px;
+    }
+    .inspector h2 { margin: 0 0 6px 0; font-size: 17px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; margin-right: 6px; margin-bottom: 6px;
+    }
+    .b-ok { background: rgba(132,204,22,.18); color: var(--lime); }
+    .b-part { background: rgba(251,191,36,.18); color: var(--amber); }
+    .b-extra { background: rgba(167,139,250,.2); color: var(--violet); }
+    .b-tech { background: rgba(34,211,238,.16); color: var(--cyan); }
+
+    /* Tablas y Cards */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    input[type="search"] {
+      flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 14px; overflow: hidden; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 12.5px; vertical-align: top; }
+    th { background: var(--surface); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .card h4 { margin: 6px 0; font-size: 14px; }
+    .card p { margin: 6px 0 0 0; font-size: 12.5px; color: var(--muted); }
+    code { background: var(--surface); padding: 2px 5px; border-radius: 5px; font-size: 11.5px; color: var(--cyan); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div>
+        <h1>Entrenhábitos — Trazabilidad Visual Requerimientos ↔ Sistema</h1>
+        <p>Guía explicativa para el cliente (Lic. Mariano Cáceres) y auditoría técnica v2.4.0</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="btn-theme" type="button">☀️ Modo Claro / Oscuro</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="btn active" data-tab="simple" type="button">🏛️ Vista Simple (Sin Tecnicismos)</button>
+    <button class="btn" data-tab="matriz" type="button">🔗 Trazabilidad RF / RNF ↔ Código</button>
+    <button class="btn" data-tab="extras" type="button">➕ Extras Fuera de Requerimientos</button>
+  </nav>
+
+  <main>
+    <section class="summary-strip">
+      <div class="stat"><div class="val" style="color:var(--lime)">5 / 5</div><div class="lbl">Pilares del Borrador y @entrenhabitos cubiertos</div></div>
+      <div class="stat"><div class="val" style="color:var(--cyan)">18 RF + 6 RNF</div><div class="lbl">Requisitos SRS trazados a pantallas y API</div></div>
+      <div class="stat"><div class="val" style="color:var(--violet)">10 Extras</div><div class="lbl">Funcionalidades de valor fuera del SRS inicial</div></div>
+      <div class="stat"><div class="val" style="color:var(--amber)">15 Tablas RLS</div><div class="lbl">PostgreSQL Supabase Cloud protegidas</div></div>
+    </section>
+
+    <!-- TAB 1: VISTA SIMPLE SIN TECNICISMOS (ARCHIFY) -->
+    <section id="tab-simple">
+      <div class="split">
+        <div class="canvas-wrap">
+          <div class="canvas-controls">
+            <span style="font-size:12px;font-weight:700;">Mapa Visual del Producto (clic en cualquier bloque para explicar)</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn" id="zoom-out" type="button">−</button>
+              <button class="btn" id="zoom-reset" type="button">100%</button>
+              <button class="btn" id="zoom-in" type="button">+</button>
+            </div>
+          </div>
+          <div class="viewport" id="viewport">
+            <div class="stage" id="stage">
+              <div class="lane">
+                <h3>1. Para tu Alumno (Celular)</h3>
+                <div class="node selected" data-node="login"><strong>🚪 Entrada y Acceso Demo</strong><span>Elige perfil o crea cuenta con permisos AR</span></div>
+                <div class="node" data-node="onboarding"><strong>🧭 Diagnóstico Inicial</strong><span>5 preguntas → detecta tu perfil y frecuencia real</span></div>
+                <div class="node" data-node="plandual"><strong>📅 Plan Dual y Anclajes</strong><span>Rutina Ideal (60m) vs Día Difícil (15–20m) + Hora</span></div>
+                <div class="node" data-node="checkin"><strong>⚡ Registro en 30 Segundos</strong><span>Anota si fue o qué barrera lo frenó + solución en vivo</span></div>
+                <div class="node" data-node="progreso"><strong>📈 Progreso y Turno 1-a-1</strong><span>Velocidad de retorno (MTTR) + pide reunión</span></div>
+              </div>
+
+              <div class="lane">
+                <h3>2. Para Vos como Coach</h3>
+                <div class="node" data-node="semaforo"><strong>🚦 Semáforo de Alumnos</strong><span>Ves al instante quién está Verde, Amarillo o Rojo</span></div>
+                <div class="node" data-node="ficha"><strong>🩺 Ficha 360° y Rescate</strong><span>Envías Semana Descarga o mensaje directo a su inicio</span></div>
+                <div class="node" data-node="guion"><strong>📋 Guion Automático 1-a-1</strong><span>La app prepara los puntos clave antes de la reunión</span></div>
+                <div class="node" data-node="turnos"><strong>🗓️ Agenda y Acuerdos</strong><span>Confirmás la reunión y fijás el acuerdo en su pantalla</span></div>
+              </div>
+
+              <div class="lane">
+                <h3>3. Respaldo, Legal y Control</h3>
+                <div class="node" data-node="arco"><strong>⚖️ Privacidad, FAQ y ARCO</strong><span>Ley argentina 25.326, bajar o borrar datos en 1 clic</span></div>
+                <div class="node" data-node="pwa"><strong>📲 App sin Tienda + Aviso</strong><span>Se instala como app y pregunta «Instalar ahora / Luego»</span></div>
+                <div class="node" data-node="admin"><strong>🛡️ Torre Privada ADMIN</strong><span>Solo vos ves salud de servidores, intentos 401/403 y trámites</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="inspector" id="inspector">
+          <!-- Rellenado por JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: MATRIZ COMPLETA RF / RNF -->
+    <section id="tab-matriz" class="hidden">
+      <div class="filter-bar">
+        <input type="search" id="search-rf" placeholder="Filtrar por código (RF-09, RNF-04), pantalla (PlanDual, Coach) o tema..." />
+        <button class="btn active" data-rffilter="all" type="button">Todos</button>
+        <button class="btn" data-rffilter="ok" type="button">100% Cubiertos</button>
+        <button class="btn" data-rffilter="partial" type="button">Parciales / Fase Futura</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Requerimiento del Cliente / SRS</th>
+              <th>Qué Pantalla y Botón Responde</th>
+              <th>API + Base de Datos</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="rf-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: FUNCIONALIDADES EXTRA FUERA DE REQUERIMIENTOS -->
+    <section id="tab-extras" class="hidden">
+      <p style="color:var(--muted);font-size:13px;margin-top:0;">
+        Todo lo que incorporamos en la aplicación real <strong>por fuera del borrador y SRS inicial</strong> para proteger al usuario, cumplir leyes argentinas, facilitar tus pruebas con el cliente y operar en producción segura:
+      </p>
+      <div class="grid-cards" id="extras-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const NODES = {
+      login: {
+        title: '🚪 Entrada, Acceso Demo y Registro Legal',
+        origin: 'Extra + RNF-04 + Cumplimiento AR',
+        clientPitch: 'Cuando abrís el link desde cualquier celular no perdés tiempo creando usuarios para probar: tocás una tarjeta (Coach o cualquier alumno) y entrás al instante. Y si entra un alumno nuevo real, primero tilda sus permisos legales argentinos sin letras chicas.',
+        tech: 'LoginView.jsx → POST /api/auth/demo-login | /api/auth/register → usuarios + consentimientos_legales'
+      },
+      onboarding: {
+        title: '🧭 Diagnóstico Inicial Conductual',
+        origin: 'RF-01 · RF-02 · Borrador',
+        clientPitch: 'En 5 preguntas simples la app descubre por qué suele abandonar esa persona (si es perfeccionista de todo o nada, si llega agotado a la tarde o si tiene horarios rotativos) y arma una hipótesis de trabajo.',
+        tech: 'OnboardingView.jsx → POST /api/students/:id/onboarding → perfiles_adherencia'
+      },
+      plandual: {
+        title: '📅 Plan Semanal Dual + Anclajes Horarios',
+        origin: 'RF-03 · RF-04 · RF-05 · Pilar IG Organización del Tiempo',
+        clientPitch: 'Cada día tiene dos opciones: el Plan Ideal (ej. 50–60 min) y el Plan Mínimo / Escudo para Días Difíciles (15–20 min), además de su horario fijo y gatillo cotidiano ("después de trabajar") y botón para dejar la pantalla encendida en el gimnasio.',
+        tech: 'PlanDualView.jsx + HoyView.jsx + useWakeLock.js → PUT /api/students/:id/plan → sesiones_plan_dual'
+      },
+      checkin: {
+        title: '⚡ Registro Diario (<45s) y Motor de Ayuda en Vivo',
+        origin: 'RF-06 · RF-07 · RF-08 · RF-09 · RF-10 · RF-12 (Funciones 2, 3 y 4 del Borrador)',
+        clientPitch: 'El alumno toca en segundos si hizo Ideal, Versión Mínima, No Pudo o Descanso Protegido. Si no pudo ir, elige la barrera real (tiempo, cansancio, viaje, gimnasio lleno o culpa), recibe una estrategia concreta al instante y luego responde si le sirvió.',
+        tech: 'CheckInView.jsx → RulesEngine → POST /checkins & /interventions/:id/feedback → checkins_adherencia, pesos_intervenciones_usuario'
+      },
+      progreso: {
+        title: '📈 Progreso Resiliente y Solicitud de Turno 1-a-1',
+        origin: 'RF-16 · RF-17 (Función 5 del Borrador)',
+        clientPitch: 'En lugar de castigar rachas rotas, muestra cuánto ayudó la Versión Mínima (TSVM) y cuántos días tarda en volver después de faltar (MTTR). Desde acá pide su reunión 1-a-1 contigo.',
+        tech: 'ProgressView.jsx + AdherenceRing.jsx → POST /api/students/:id/interviews → entrevistas_1a1'
+      },
+      semaforo: {
+        title: '🚦 Semáforo de Riesgo de tu Cohorte',
+        origin: 'RF-13 · RNF-05',
+        clientPitch: 'Tu tablero como entrenador muestra al instante quién viene bien (Verde), quién está usando salvatajes (Amarillo) y quién lleva faltas seguidas (Rojo), con buscador rápido por nombre.',
+        tech: 'CoachDashboardView.jsx → GET /api/coach/dashboard & /api/coach/students (Fail-Closed)'
+      },
+      ficha: {
+        title: '🩺 Ficha 360° e Intervenciones en Vivo Coach → Alumno',
+        origin: 'RF-11 · RF-14 + Extra Prescripciones en Vivo',
+        clientPitch: 'Entrás a un alumno, ves toda su historia y con un botón podés enviarle un Mensaje de Rescate, activarle Semana de Descarga (priorizar versión mínima por 7 días) o calibrarle a 2 días semanales, reflejado al instante en su pantalla de inicio.',
+        tech: 'CoachDossierView.jsx → POST /api/coach/students/:id/prescriptions → prescripciones_coach'
+      },
+      guion: {
+        title: '📋 Guion Automático de Entrevista y Acuerdo Fijado',
+        origin: 'RF-15 · RF-18 (Función 5 del Borrador)',
+        clientPitch: 'Antes de la llamada no tenés que revisar mensajes viejos: el sistema te arma los puntos clave a conversar según sus barreras repetidas, los vas tildando y al final fijás el acuerdo quincenal directo en la app del alumno.',
+        tech: 'CoachScriptView.jsx → RulesEngine.buildTalkingPoints + ACUERDO_1A1'
+      },
+      turnos: {
+        title: '🗓️ Gestión de Turnos 1-a-1',
+        origin: 'RF-17 · RF-18',
+        clientPitch: 'Confirmás los turnos pedidos por tus asesorados, guardás las conclusiones de la charla y si necesitás reabrir un turno cerrado el sistema mantiene la trazabilidad limpia.',
+        tech: 'CoachInterviewsView.jsx → PATCH /api/coach/interviews/:id → entrevistas_1a1'
+      },
+      arco: {
+        title: '⚖️ Centro de Confianza Legal AR, FAQ y Derechos ARCO',
+        origin: 'Extra Legal Argentina (Ley 25.326 · AAIP · Ley 24.240)',
+        clientPitch: 'Cualquier usuario o empresa/gimnasio puede leer la política B2C y B2B, buscar en 10 Preguntas Frecuentes, usar el Botón de Arrepentimiento sin loguearse, descargar todos sus datos en JSON, corregir su perfil, oponerse a avisos o eliminar su cuenta definitivamente.',
+        tech: 'TrustCenterModal.jsx → /api/legal/* → consentimientos_legales, solicitudes_arco_arrepentimiento'
+      },
+      pwa: {
+        title: '📲 App Instalable + Aviso de Actualización «Instalar ahora / Luego»',
+        origin: 'Extra Operativo PWA y UX Móvil',
+        clientPitch: 'Se instala en Android, iPhone o PC sin pasar por Google Play. Si mañana subís una mejora nueva, al usuario le aparece un cartelito arriba preguntando si quiere «Instalar ahora» (sin perder su sesión) o «Luego», y las pestañas arriba nunca chocan con el cartel de Netlify.',
+        tech: 'useAppUpdate.js + UpdatePromptBanner.jsx + sw.js + version.json + StudentShell/CoachShell'
+      },
+      admin: {
+        title: '🛡️ Torre de Control Privada ADMIN',
+        origin: 'Extra Seguridad y Gobernanza (Proceso 2)',
+        clientPitch: 'Un panel secreto solo para tu usuario Administrador (invisible en las demos). Desde ahí ves latencia de base de datos, verificación de seguridad RLS (15/15 tablas), intentos fallidos de acceso (401/403), gestión de trámites legales y cambio de tu clave.',
+        tech: 'AdminShell.jsx → /api/admin/* + createErrorHandler(db) → logs_seguridad_auditoria'
+      }
+    };
+
+    const RF_ITEMS = [
+      { code: 'RF-01', title: 'Onboarding y Evaluación Inicial', ui: 'OnboardingView.jsx (5 pasos)', api: 'POST /students/:id/onboarding · perfiles_adherencia', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-02', title: 'Hipótesis de Adherencia Automática', ui: 'OnboardingView · HoyView · CoachDossierView', api: 'RulesEngine.evaluateOnboarding', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-03', title: 'Co-diseño Plan Semanal Dual', ui: 'PlanDualView.jsx (días, horarios, dual)', api: 'PUT /students/:id/plan · sesiones_plan_dual', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-04', title: 'Editor de Rutina de Emergencia', ui: 'PlanDualView + «Hoy tengo un día difícil»', api: 'sesiones_plan_dual.minima_*', status: 'partial', label: '90% (falta editor granular coach)' },
+      { code: 'RF-05', title: 'Conmutador Ideal vs. Mínimo', ui: 'PlanDualView · HoyView', api: 'getStudentSummary', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-06', title: 'Registro Breve Diario (<45s)', ui: 'CheckInView.jsx + cronómetro', api: 'POST /students/:id/checkins', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-07', title: 'Captura Guiada 5 Barreras MECE', ui: 'CheckInView.jsx (B1..B5)', api: 'chk_barrera_obligatoria (SQL)', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-08', title: 'Dificultad y Resistencia Psicofísica', ui: 'CheckInView (escala 1..5 + Batería)', api: 'checkins_adherencia (dificultad, energia)', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-09', title: 'Motor Recomendaciones Adaptativas', ui: 'CheckInView (tarjeta INT-01..07)', api: 'RulesEngine.evaluateCheckIn', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-10', title: 'Protocolo Never Miss Twice', ui: 'CheckInView (INT-05) + HoyView', api: 'recalculateStudentMetrics', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-11', title: 'Módulo de Contingencia / Reajuste', ui: 'CoachDossier (Semana Descarga / Calibrar)', api: 'POST /coach/students/:id/prescriptions', status: 'partial', label: '95% (falta wizard viajes alumno)' },
+      { code: 'RF-12', title: 'Validación «¿Ayudó?» y Bayesiano', ui: 'CheckInView (Sí / A medias / No)', api: 'POST .../interventions/:id/feedback', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-13', title: 'Panel Profesional Coach (Semáforo)', ui: 'CoachDashboardView.jsx', api: 'GET /coach/dashboard & /students', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-14', title: 'Ficha Detallada de Asesorado (360°)', ui: 'CoachDossierView.jsx', api: 'GET /coach/students/:id/dossier', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-15', title: 'Generador de Talking Points 1-a-1', ui: 'CoachScriptView.jsx', api: 'RulesEngine.buildTalkingPoints', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-16', title: 'Informe Visual Progreso (TSVM/MTTR)', ui: 'ProgressView.jsx + AdherenceRing', api: 'GET /students/:id/summary', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-17', title: 'Agendamiento 1-a-1 con Telemetría', ui: 'ProgressView + CoachInterviewsView', api: 'POST /students/:id/interviews', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-18', title: 'Notas Clínicas y Acuerdos 1-a-1', ui: 'CoachScriptView + CoachInterviewsView', api: 'entrevistas_1a1.acuerdo_sesion', status: 'partial', label: '85% (nota privada separada futura)' },
+      { code: 'RNF-01', title: 'Usabilidad <45s y <=3 toques', ui: 'HoyView botones directos + CheckInView', api: 'tiempo_registro_seg', status: 'ok', label: 'Cumplido' },
+      { code: 'RNF-02', title: 'Latencia Motor <=200ms', ui: 'js/rules_engine.js en memoria', api: '43 tests en ~55ms · dbLatencyMs en ADMIN', status: 'ok', label: 'Cumplido' },
+      { code: 'RNF-03', title: 'Resiliencia Offline-First', ui: 'Prototipo LocalStorage + PWA App Shell sw.js', api: 'Mutaciones Cloud online (cola IndexedDB futura)', status: 'partial', label: 'Parcial en Beta Cloud' },
+      { code: 'RNF-04', title: 'Privacidad, Confidencialidad y RBAC', ui: 'RBAC + TrustCenterModal + AdminShell', api: 'JWT + scrypt + 15/15 tablas RLS + ARCO', status: 'ok', label: 'Cumplido (Superado)' },
+      { code: 'RNF-05', title: 'Responsivo 320px-4K y Claro Visual', ui: 'Tailwind + Tabs superiores móviles', api: 'Sin desbordes ni colisión con badge Netlify', status: 'ok', label: 'Cumplido' },
+      { code: 'RNF-06', title: 'Arquitectura Modular SaaS Multi-Tenant', ui: 'Capas React / API / RulesEngine / SQL', api: 'coach_asignado_id + pg/PGlite dual', status: 'ok', label: 'Cumplido' }
+    ];
+
+    const EXTRAS = [
+      { tag: 'Marca Personal @entrenhabitos', title: 'Anclajes Horarios + Día Comodín', body: 'Traduce la «Guía de organización del tiempo» de Mariano en bloque horario + gatillo cotidiano editable en PlanDualView.' },
+      { tag: 'UX Gimnasio Real', title: 'Modo Gimnasio (Pantalla Despierta)', body: 'useWakeLock.js evita que el teléfono bloquee la pantalla mientras mirás la rutina entre series.' },
+      { tag: 'Coaching en Vivo', title: 'Prescripciones Directas Coach → Alumno', body: 'Mensajes de rescate, Semana Descarga, Calibrar Frecuencia y Acuerdo Fijado visibles arriba de HoyView con sello de lectura UTC.' },
+      { tag: 'Psicología Conductual', title: 'Batería de Energía + Descanso Protegido', body: 'Mide batería 1–5 al registrar y permite descansar sin romper la racha ni disparar alertas falsas.' },
+      { tag: 'Seguridad & Demostración', title: 'Demo 1-Clic + Búsqueda Fail-Closed', body: 'Permite recorrer todos los perfiles con el cliente sin riesgo de filtrar toda la tabla cuando un filtro sanitizado queda vacío.' },
+      { tag: 'Infraestructura Cloud', title: 'Deploy 100% Serverless Netlify + Supabase', body: 'Corre 24/7 en HTTPS sin dejar tu PC encendida ni compilar APKs, instalable como PWA.' },
+      { tag: 'UX Celular', title: 'Navegación Móvil en Header Superior', body: 'Evita que la píldora flotante «Powered by Netlify» del plan gratuito tape pestañas o botones en teléfonos.' },
+      { tag: 'Legal Argentina', title: 'Centro de Confianza, FAQ y ARCO', body: 'Cumplimiento Ley 25.326 (AAIP B2C/B2B) y Ley 24.240 (Arrepentimiento sin login), descarga JSON y supresión en cascada.' },
+      { tag: 'Gobernanza', title: 'Torre de Control Privada ADMIN', body: 'Consola oculta para el administrador con latencia, verificación RLS 15/15, logs 401/403/5xx y bandeja de trámites ARCO.' },
+      { tag: 'Ciclo de Vida PWA', title: 'Aviso de Actualización («Instalar ahora / Luego»)', body: 'Detecta nuevos builds vía sw.js y version.json sin recargar de sorpresa y respetando la sesión del usuario.' }
+    ];
+
+    function renderInspector(key) {
+      const n = NODES[key];
+      if (!n) return;
+      document.getElementById('inspector').innerHTML = `
+        <span class="badge b-ok">${n.origin}</span>
+        <h2>${n.title}</h2>
+        <p style="font-size:13px;color:var(--text);margin:10px 0 14px 0;">${n.clientPitch}</p>
+        <div style="border-top:1px solid var(--border);padding-top:10px;">
+          <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Implementación Técnica Exacta</div>
+          <code>${n.tech}</code>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll('.node').forEach((el) => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.node').forEach((n) => n.classList.remove('selected'));
+        el.classList.add('selected');
+        renderInspector(el.dataset.node);
+      });
+    });
+    renderInspector('login');
+
+    // Zoom & Pan en lienzo Archify
+    let scale = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+    const stage = document.getElementById('stage');
+    const viewport = document.getElementById('viewport');
+    const applyTransform = () => {
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    };
+    document.getElementById('zoom-in').onclick = () => { scale = Math.min(1.5, scale + 0.12); applyTransform(); };
+    document.getElementById('zoom-out').onclick = () => { scale = Math.max(0.55, scale - 0.12); applyTransform(); };
+    document.getElementById('zoom-reset').onclick = () => { scale = 1; panX = 0; panY = 0; applyTransform(); };
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.node')) return;
+      dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX; panY = e.clientY - startY; applyTransform();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    // Tabs y tema
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['simple', 'matriz', 'extras'].forEach((id) => {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== btn.dataset.tab);
+        });
+      });
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      document.documentElement.classList.toggle('light');
+    });
+
+    // Tabla RF / RNF
+    let currentFilter = 'all';
+    function renderRfTable() {
+      const q = document.getElementById('search-rf').value.trim().toLowerCase();
+      const rows = RF_ITEMS.filter((item) => {
+        if (currentFilter !== 'all' && item.status !== currentFilter) return false;
+        if (!q) return true;
+        return (
+          item.code.toLowerCase().includes(q) ||
+          item.title.toLowerCase().includes(q) ||
+          item.ui.toLowerCase().includes(q) ||
+          item.api.toLowerCase().includes(q)
+        );
+      });
+      document.getElementById('rf-tbody').innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td><strong>${r.code}</strong></td>
+            <td>${r.title}</td>
+            <td><code>${r.ui}</code></td>
+            <td><code>${r.api}</code></td>
+            <td><span class="badge ${r.status === 'ok' ? 'b-ok' : 'b-part'}">${r.label}</span></td>
+          </tr>`
+        )
+        .join('');
+    }
+    document.getElementById('search-rf').addEventListener('input', renderRfTable);
+    document.querySelectorAll('[data-rffilter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-rffilter]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        currentFilter = b.dataset.rffilter;
+        renderRfTable();
+      });
+    });
+    renderRfTable();
+
+    // Extras cards
+    document.getElementById('extras-grid').innerHTML = EXTRAS.map(
+      (ex) => `
+      <article class="card">
+        <span class="badge b-extra">${ex.tag}</span>
+        <h4>${ex.title}</h4>
+        <p>${ex.body}</p>
+      </article>`
+    ).join('');
+  </script>
+</body>
+</html>

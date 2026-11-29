@@ -36,9 +36,11 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
 │   ├── R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md # [R9] Marco Legal República Argentina (Ley 25.326/AAIP, 24.240) y Ciberseguridad
 │   ├── R9_TEXTOS_LEGALES_LISTOS.md                  # [R9] Borradores listos (Checkboxes, Privacidad B2C/B2B, Términos y Deslinde)
-│   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, decisiones Cloud/Netlify, Proceso 1 ARCO y recetas Guia_Ingenieria_IA
-├── backend\                                         # [Fase 1] API REST Node.js + Express + PostgreSQL/Supabase (14 tablas con RLS)
-├── frontend\                                        # [Fase 2] Web App Adaptativa React + Vite + Tailwind CSS + PWA + Centro ARCO
+│   ├── R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md# [R10] Matriz completa Requerimientos ↔ Pantallas ↔ API ↔ SQL + Guía visual
+│   ├── visualizador_trazabilidad_entrenhabitos.html # [Archify] Mapa visual interactivo (Vista Simple cliente + Matriz RF/RNF + Extras)
+│   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN/PWA y recetas Guia_Ingenieria_IA
+├── backend\                                         # [Fase 1] API REST Node.js + Express + PostgreSQL/Supabase (15 tablas con RLS)
+├── frontend\                                        # [Fase 2] Web App Adaptativa PWA + Centro ARCO + AdminShell + UpdatePromptBanner
 ├── netlify\functions\api.mjs                        # [Deploy] Adaptador Serverless Netlify Functions para API Node.js + Supabase
 ├── netlify.toml                                     # [Deploy] Configuración de build, redirects /api/* y SPA fallback en Netlify
 ├── iniciar_app.ps1                                  # [Fase 3] Script de arranque en vivo Backend (Supabase) + Frontend (PC/Wi-Fi)
@@ -98,7 +100,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
    - **Borradores Listos + Plan de Implementación + Pentesting Defensivo:** Políticas B2C y Anexo B2B (gimnasios/empresas), checkboxes de consentimiento, Términos y Descargo Médico en [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md), **Centro de Confianza y Derechos ARCO ya integrados en la app** (`/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento`), y hoja de ruta de Torre de Control `ADMIN` + ataques simulados OWASP.
 
 9. **[`docs/BITACORA_DESARROLLO.md`](docs/BITACORA_DESARROLLO.md) — Bitácora Cronológica y Recetas Transferibles a `Guia_Ingenieria_IA`**
-   - Historial completo (despliegue Netlify, fix serverless, adaptación móvil para evitar superposición de badges, implementación legal Proceso 1) y **recetas probadas listas para sumar a `Guia_Ingenieria_IA`**.
+   - Historial completo (despliegue Netlify, fix serverless, adaptación móvil para evitar superposición de badges, Proceso 1 ARCO, Proceso 2 `ADMIN` y aviso de actualización PWA «Instalar ahora / Luego») y **6 recetas probadas listas para sumar a `Guia_Ingenieria_IA`**.
+
+10. **[`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](docs/visualizador_trazabilidad_entrenhabitos.html) — Trazabilidad Requerimientos ↔ Sistema y Guía Visual (R10)**
+    - Cruce completo de los **5 pilares originales del cliente**, **`RF-01` a `RF-18`**, **`RNF-01` a `RNF-06`**, guía visual pantalla por pantalla y detalle de las **10 funcionalidades extra** fuera del borrador inicial, acompañado por un visualizador interactivo HTML abrible con doble clic en cualquier navegador.
 
 ---
 

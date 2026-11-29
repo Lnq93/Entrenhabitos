@@ -115,3 +115,19 @@ export const rectifyMyProfile = (payload) =>
   apiRequest('/api/legal/my-data/rectify', { method: 'PATCH', body: payload });
 export const deleteMyAccount = (confirmacion) =>
   apiRequest('/api/legal/my-account', { method: 'DELETE', body: { confirmacion } });
+
+export const getAdminTelemetry = () => apiRequest('/api/admin/telemetry');
+export const getAdminSecurityLogs = ({ statusMin = '', codigoEvento = '', limit = 60 } = {}) => {
+  const params = new URLSearchParams();
+  if (statusMin) params.set('statusMin', String(statusMin));
+  if (codigoEvento) params.set('codigoEvento', codigoEvento);
+  if (limit) params.set('limit', String(limit));
+  const qs = params.toString();
+  return apiRequest(`/api/admin/security-logs${qs ? `?${qs}` : ''}`);
+};
+export const getAdminLegalAudit = (limit = 60) =>
+  apiRequest(`/api/admin/legal-audit?limit=${encodeURIComponent(String(limit))}`);
+export const updateAdminLegalRequest = (requestId, payload) =>
+  apiRequest(`/api/admin/legal-requests/${requestId}`, { method: 'PATCH', body: payload });
+export const changeAdminPassword = (payload) =>
+  apiRequest('/api/admin/me/password', { method: 'PATCH', body: payload });
