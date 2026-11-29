@@ -81,9 +81,17 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
   * **Contraseña (`ADMIN_PASSWORD`, 24 caracteres):** **100% resguardada (`0` apariciones)** en archivos versionados en Git, historial de commits (`git log -S`), bundle `frontend/dist/` y endpoint público `/api/auth/demo-accounts`. Reside únicamente en [`backend/.env`](../backend/.env) (ignorado en `.gitignore`) y como hash `scrypt` en Supabase.
   * **Correo (`ADMIN_EMAIL`):** Ausente por completo en `frontend/dist/` y en la API pública (`/api/auth/demo-accounts` devuelve `adminRoleInPublicApi = false`). No obstante, el identificador por defecto (`admin@entrenhabitos.app`) figura actualmente en 5 archivos versionados en GitHub ([`backend/src/config/env.js`](../backend/src/config/env.js), [`backend/src/db/ensureAdmin.js`](../backend/src/db/ensureAdmin.js), [`backend/tests/api.e2e.test.mjs`](../backend/tests/api.e2e.test.mjs), [`backend/tests/security.audit.test.mjs`](../backend/tests/security.audit.test.mjs) y esta Bitácora).
   * **Sugerencia pendiente de implementación:** Al pasar a producción o si el repositorio permanece público en GitHub, migrar `ADMIN_EMAIL` hacia una dirección privada exclusiva configurada únicamente en `backend/.env` + Supabase (vía `npm.cmd --prefix backend run db:admin`), retirando el correo operativo real y el fallback predecible de los archivos versionados en Git.
-* **Opciones registradas para automatización operativa `ADMIN` con Antigravity y Nube:**
-  * **Automatización asistida con Antigravity (`/schedule`):** Con las integraciones conectadas (`/api/admin/*`, Supabase MCP y Netlify MCP), programar chequeos periódicos cuando el entorno local esté activo: telemetría y confirmación `15/15` RLS, alertas de eventos `401`/`403`/`429`/`5xx`, vencimientos de plazos ARCO / Arrepentimiento (24 h / 5-10 días) y ejecución de suites + deploys limpios.
-  * **Automatización autónoma 24/7 en la nube:** Incorporar una **Netlify Scheduled Function** (cron serverless) que ejecute verificaciones matutinas de salud PostgreSQL/RLS, anomalías de seguridad y solicitudes legales pendientes, enviando notificaciones por correo/Telegram sin depender de la PC encendida (opcionalmente conectando el plugin oficial de **Gmail** para alertas y soporte).
+* **Plan Acordado para Mañana (Hoja de Ruta Módulo `ADMIN`, 29–30/11/2026):**
+  1. **Monitoreo Programado y Cron Mail:** Configurar chequeo diario con `/schedule` + una **Netlify Scheduled Function** 24/7 que audite PostgreSQL/RLS, eventos de seguridad y vencimientos ARCO enviando resumen automático por correo.
+  2. **Privacidad de Acceso `ADMIN_EMAIL`:** Migrar el correo de administrador a una casilla privada exclusiva en `backend/.env` + Supabase (`db:admin`) para recibir alertas operativas y retirar el identificador administrativo por defecto de GitHub (`env.js`, `ensureAdmin.js`, tests y docs).
+  3. **Alertas en Tiempo Real + Panel de Reportes Ejecutivos (`AdminShell`):**
+     * Detección inmediata ante ráfagas anómalas de `401` / `403` / `429` / `5xx` (alertas por correo/webhook).
+     * Panel ejecutivo automatizado combinando adherencia global, *TSVM*, *MTTR*, distribución de barreras `B1`–`B5` y postura de seguridad.
+  4. **Mejoras Complementarias Propuestas para `ADMIN`:**
+     * *Botón "Revocar sesiones"*: incrementar `token_version` por usuario (o global `ADMIN`) con un clic desde `AdminShell`.
+     * *Gestión multi-coach*: alta/suspensión de coaches y reasignación de `coach_asignado_id` respetando el aislamiento `SEC-05`.
+     * *Exportación ejecutiva y vencimientos legales*: descarga CSV/JSON anonimizada de adherencia + semáforo de plazos ARCO (10 días) y Arrepentimiento (24 h).
+     * *Interruptor de Modo Demo (`ENABLE_DEMO_MODE`)* y verificación del plugin Gmail para notificaciones automáticas.
 
 ---
 
@@ -136,5 +144,5 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
 
 ### Prompt — Proceso 3: Auditoría de Seguridad Local y Hardening OWASP API ✅ COMPLETADO (29/11/2026)
 
-### Prompt — Próxima Etapa: Lanzamiento Comercial y Privacidad de Acceso `ADMIN`
-> *"El cliente ya validó la beta en Netlify y pasamos a lanzamiento comercial abierto. Tomando las recomendaciones pendientes de `docs/BITACORA_DESARROLLO.md` y `docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md`: (1) cambiá `ADMIN_EMAIL` a un correo privado exclusivo solo en `backend/.env` + Supabase (`db:admin`) retirando el identificador administrativo de `env.js`, `ensureAdmin.js`, tests y docs en GitHub; (2) configurá `ENABLE_DEMO_MODE=false` en Netlify y rotá/purgá cuentas demo; (3) marcá `JWT_SECRET` como secreto y rotalo en Netlify; (4) evaluá migrar el token SPA a cookies `HttpOnly; SameSite=Lax`; y (5) implementá monitoreo automático 24/7 (Netlify Scheduled Function o `/schedule` con alertas) validando toda la batería `test`, `test:security` y `test:supabase`."*
+### Prompt — Sesión de Mañana: Automatización Cron Mail, Correo Privado `ADMIN` y Reportes Ejecutivos
+> *"Siguiendo el Plan Acordado de `docs/BITACORA_DESARROLLO.md` (Sección 8): (1) creá un chequeo diario `/schedule` + una Netlify Scheduled Function (`cron mail`) que monitoree salud DB, `15/15` RLS, picos de `401`/`403`/`429`/`5xx` y vencimientos ARCO; (2) cambiá `ADMIN_EMAIL` a mi correo privado exclusivo en `backend/.env` + Supabase (`db:admin`) retirando el identificador real de GitHub; (3) sumá alertas en tiempo real ante anomalías y el Panel de Reportes Ejecutivos en `AdminShell.jsx` (adherencia global + seguridad, revocación rápida vía `token_version`, gestión de coaches y exportación CSV/JSON). Cuando pasemos a lanzamiento comercial, ejecutá también `ENABLE_DEMO_MODE=false`, rotación/marcado secreto de `JWT_SECRET` y evaluación de cookies `HttpOnly`."*
