@@ -57,23 +57,37 @@ const COHORT_BASE_SELECT = `
   LEFT JOIN catalogo_barreras b ON b.id = p.barrera_predominante_id
   LEFT JOIN checkins_adherencia c ON c.usuario_id = u.id
   WHERE u.rol = 'ALUMNO' AND u.activo = TRUE
-    AND (u.coach_asignado_id = $1 OR u.coach_asignado_id IS NULL)
 `;
 
-export async function getDashboard(db, coachId) {
+function appendCohortClause(coachId, actorRole, params) {
+  if (actorRole === 'ADMIN') {
+    return '';
+  }
+  params.push(coachId);
+  return ` AND u.coach_asignado_id = $${params.length}`;
+}
+
+export async function getDashboard(db, coachId, actorRole = 'COACH') {
+  const studentsParams = [];
+  const cohortClause = appendCohortClause(coachId, actorRole, studentsParams);
+  const interviewParams = [];
+  const interviewCohortClause = appendCohortClause(coachId, actorRole, interviewParams);
+
   const [studentsRes, interviewsRes] = await Promise.all([
     db.query(
       `${COHORT_BASE_SELECT}
+       ${cohortClause}
        GROUP BY u.id, p.id, b.nombre`,
-      [coachId]
+      studentsParams
     ),
     db.query(
       `SELECT COUNT(*)::int AS pendientes
        FROM entrevistas_1a1 e
        JOIN usuarios u ON u.id = e.alumno_id
-       WHERE (u.coach_asignado_id = $1 OR u.coach_asignado_id IS NULL)
+       WHERE u.rol = 'ALUMNO' AND u.activo = TRUE
+         ${interviewCohortClause}
          AND e.estado IN ('pendiente', 'confirmada')`,
-      [coachId]
+      interviewParams
     )
   ]);
 
@@ -115,7 +129,7 @@ export async function getDashboard(db, coachId) {
  * Busqueda Fail-Closed de alumnos (Regla anti-filtros abiertos).
  * Si el cliente envia q con texto no vacio y al sanitizar caracteres queda "", retorna [] inmediatamente.
  */
-export async function searchStudents(db, coachId, { q, risk } = {}) {
+export async function searchStudents(db, coachId, { q, risk } = {}, actorRole = 'COACH') {
   let cleanQ = null;
   if (q !== undefined && q !== null && String(q).trim().length > 0) {
     cleanQ = String(q)
@@ -135,8 +149,8 @@ export async function searchStudents(db, coachId, { q, risk } = {}) {
     cleanRisk = r;
   }
 
-  const params = [coachId];
-  let whereExtra = '';
+  const params = [];
+  let whereExtra = appendCohortClause(coachId, actorRole, params);
   if (cleanQ) {
     params.push(`%${cleanQ}%`);
     whereExtra += ` AND (u.nombre ILIKE $${params.length} OR u.email ILIKE $${params.length} OR COALESCE(u.profesion, '') ILIKE $${params.length} OR COALESCE(p.arquetipo_nombre, '') ILIKE $${params.length})`;
@@ -156,16 +170,19 @@ export async function searchStudents(db, coachId, { q, risk } = {}) {
   return sortCohortByUrgency(rows.map(mapCohortStudentRow));
 }
 
-async function assertStudentBelongsToCoach(db, coachId, studentIdOrCode) {
+async function assertStudentBelongsToCoach(db, coachId, studentIdOrCode, actorRole = 'COACH') {
   const student = await resolveStudent(db, studentIdOrCode);
-  if (student.coach_asignado_id !== null && Number(student.coach_asignado_id) !== Number(coachId)) {
+  if (
+    actorRole !== 'ADMIN' &&
+    (student.coach_asignado_id === null || Number(student.coach_asignado_id) !== Number(coachId))
+  ) {
     throw new AppError(403, 'FORBIDDEN', 'El alumno no pertenece a tu cohorte');
   }
   return student;
 }
 
-export async function getStudentDossier(db, coachId, studentIdOrCode) {
-  const student = await assertStudentBelongsToCoach(db, coachId, studentIdOrCode);
+export async function getStudentDossier(db, coachId, studentIdOrCode, actorRole = 'COACH') {
+  const student = await assertStudentBelongsToCoach(db, coachId, studentIdOrCode, actorRole);
   const summary = await getStudentSummary(db, student.id);
 
   const shape = buildRuleEngineProfileShape(
@@ -197,8 +214,8 @@ export async function getStudentDossier(db, coachId, studentIdOrCode) {
   };
 }
 
-export async function applyPrescription(db, coachId, studentIdOrCode, payload) {
-  const student = await assertStudentBelongsToCoach(db, coachId, studentIdOrCode);
+export async function applyPrescription(db, coachId, studentIdOrCode, payload, actorRole = 'COACH') {
+  const student = await assertStudentBelongsToCoach(db, coachId, studentIdOrCode, actorRole);
   const { tipo, mensaje, frecuenciaObjetivo = 2, payload: extraPayload = {} } = payload;
 
   const created = await db.transaction(async (tx) => {
@@ -282,7 +299,7 @@ export async function applyPrescription(db, coachId, studentIdOrCode, payload) {
     return res.rows[0];
   });
 
-  const dossier = await getStudentDossier(db, coachId, student.id);
+  const dossier = await getStudentDossier(db, coachId, student.id, actorRole);
   return {
     prescription: {
       id: created.id,
@@ -299,17 +316,20 @@ export async function applyPrescription(db, coachId, studentIdOrCode, payload) {
   };
 }
 
-export async function listInterviews(db, coachId) {
+export async function listInterviews(db, coachId, actorRole = 'COACH') {
+  const params = [];
+  const cohortClause = appendCohortClause(coachId, actorRole, params);
   const { rows } = await db.query(
     `SELECT e.*, u.codigo_externo AS alumno_codigo, u.nombre AS alumno_nombre,
             u.avatar AS alumno_avatar, p.arquetipo_nombre, p.alerta_riesgo
      FROM entrevistas_1a1 e
      JOIN usuarios u ON u.id = e.alumno_id
      LEFT JOIN perfiles_adherencia p ON p.usuario_id = u.id
-     WHERE (u.coach_asignado_id = $1 OR u.coach_asignado_id IS NULL)
+     WHERE u.rol = 'ALUMNO' AND u.activo = TRUE
+       ${cohortClause}
      ORDER BY CASE e.estado WHEN 'pendiente' THEN 0 WHEN 'confirmada' THEN 1 WHEN 'completada' THEN 2 ELSE 3 END,
               e.fecha DESC, e.id DESC`,
-    [coachId]
+    params
   );
 
   return rows.map((e) => ({
@@ -335,7 +355,7 @@ export async function listInterviews(db, coachId) {
   }));
 }
 
-export async function updateInterview(db, coachId, interviewIdOrCode, payload) {
+export async function updateInterview(db, coachId, interviewIdOrCode, payload, actorRole = 'COACH') {
   const raw = String(interviewIdOrCode || '').trim();
   const isNumeric = /^\d+$/.test(raw);
 
@@ -359,7 +379,10 @@ export async function updateInterview(db, coachId, interviewIdOrCode, payload) {
   if (!current) {
     throw new AppError(404, 'INTERVIEW_NOT_FOUND', `Entrevista "${raw}" no encontrada`);
   }
-  if (current.coach_asignado_id !== null && Number(current.coach_asignado_id) !== Number(coachId)) {
+  if (
+    actorRole !== 'ADMIN' &&
+    (current.coach_asignado_id === null || Number(current.coach_asignado_id) !== Number(coachId))
+  ) {
     throw new AppError(403, 'FORBIDDEN', 'Esta entrevista no pertenece a tu cohorte');
   }
 

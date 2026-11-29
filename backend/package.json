@@ -12,6 +12,7 @@
     "db:seed": "node src/db/seed.js",
     "db:admin": "node src/db/ensureAdmin.js",
     "test": "node --test tests/api.e2e.test.mjs",
+    "test:security": "node --test tests/security.audit.test.mjs",
     "test:supabase": "node --test tests/supabase.integration.test.mjs"
   },
   "dependencies": {

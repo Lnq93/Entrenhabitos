@@ -1,9 +1,13 @@
 import crypto from 'node:crypto';
+import { getConfig } from '../config/env.js';
 import { AppError } from '../utils/errors.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { signToken } from '../middleware/auth.js';
 import { recordRegistrationConsent } from './legalService.js';
 import { recordSecurityEvent } from './auditService.js';
+
+// Hash precalculado para igualar tiempos scrypt cuando el correo no existe
+const DUMMY_PASSWORD_HASH = hashPassword('entrenhabitos_timing_shield_dummy_secret_2026');
 
 function sanitizeUser(row) {
   if (!row) return null;
@@ -22,12 +26,16 @@ function sanitizeUser(row) {
 }
 
 export async function listDemoAccounts(db) {
+  if (!getConfig().enableDemoMode) {
+    throw new AppError(403, 'DEMO_MODE_DISABLED', 'El modo demostracion esta deshabilitado en este entorno');
+  }
+
   const { rows } = await db.query(
     `SELECT u.id, u.codigo_externo, u.nombre, u.email, u.rol, u.edad, u.profesion, u.avatar,
             u.coach_asignado_id, u.es_demo, p.arquetipo_nombre, p.alerta_riesgo, p.score_adherencia
      FROM usuarios u
      LEFT JOIN perfiles_adherencia p ON p.usuario_id = u.id
-     WHERE u.es_demo = TRUE AND u.activo = TRUE
+     WHERE u.es_demo = TRUE AND u.activo = TRUE AND u.rol != 'ADMIN'
      ORDER BY CASE WHEN u.rol = 'COACH' THEN 0 ELSE 1 END, u.id ASC`
   );
 
@@ -42,6 +50,10 @@ export async function listDemoAccounts(db) {
 }
 
 export async function loginWithDemoAccount(db, identifier) {
+  if (!getConfig().enableDemoMode) {
+    throw new AppError(403, 'DEMO_MODE_DISABLED', 'El modo demostracion esta deshabilitado en este entorno');
+  }
+
   const cleanId = String(identifier || '').trim();
   if (!cleanId) {
     throw new AppError(400, 'DEMO_IDENTIFIER_REQUIRED', 'Debes indicar codigoExterno o id de usuario demo');
@@ -50,11 +62,11 @@ export async function loginWithDemoAccount(db, identifier) {
   const isNumeric = /^\d+$/.test(cleanId);
   const { rows } = isNumeric
     ? await db.query(
-        `SELECT * FROM usuarios WHERE id = $1 AND es_demo = TRUE AND activo = TRUE`,
+        `SELECT * FROM usuarios WHERE id = $1 AND es_demo = TRUE AND activo = TRUE AND rol != 'ADMIN'`,
         [Number(cleanId)]
       )
     : await db.query(
-        `SELECT * FROM usuarios WHERE codigo_externo = $1 AND es_demo = TRUE AND activo = TRUE`,
+        `SELECT * FROM usuarios WHERE codigo_externo = $1 AND es_demo = TRUE AND activo = TRUE AND rol != 'ADMIN'`,
         [cleanId]
       );
 
@@ -75,7 +87,11 @@ export async function loginWithCredentials(db, { email, password }, clientMeta =
   );
 
   const user = rows[0];
-  if (!user || !verifyPassword(password, user.password_hash)) {
+  if (!user) {
+    verifyPassword(password, DUMMY_PASSWORD_HASH);
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Correo o contrasena incorrectos');
+  }
+  if (!verifyPassword(password, user.password_hash)) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Correo o contrasena incorrectos');
   }
 

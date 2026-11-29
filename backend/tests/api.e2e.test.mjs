@@ -37,11 +37,13 @@ test.before(async () => {
   const schemaSql = await fs.readFile(path.join(sqlDir, '001_initial_extended_schema.sql'), 'utf8');
   const legalSql = await fs.readFile(path.join(sqlDir, '003_legal_compliance_arco.sql'), 'utf8');
   const adminAuditSql = await fs.readFile(path.join(sqlDir, '004_admin_security_audit.sql'), 'utf8');
+  const tokensSql = await fs.readFile(path.join(sqlDir, '005_security_hardening_tokens.sql'), 'utf8');
   const seedSql = await fs.readFile(path.join(sqlDir, '002_seed_demo_data.sql'), 'utf8');
 
   await pglite.exec(schemaSql);
   await pglite.exec(legalSql);
   await pglite.exec(adminAuditSql);
+  await pglite.exec(tokensSql);
   // Ejecutar semilla dos veces seguidas para demostrar 100% idempotencia
   await pglite.exec(seedSql);
   await pglite.exec(seedSql);

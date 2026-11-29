@@ -243,10 +243,10 @@ export function LoginView({ onOpenTrustCenter }) {
               <input
                 type="password"
                 required
-                minLength={mode === 'register' ? 6 : 1}
+                minLength={mode === 'register' ? 8 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'register' ? 'Mínimo 6 caracteres' : '••••••••'}
+                placeholder={mode === 'register' ? 'Mínimo 8 caracteres' : '••••••••'}
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-lime-400 focus:outline-none"
               />
             </div>

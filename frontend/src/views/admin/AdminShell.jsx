@@ -19,6 +19,7 @@ import {
   getAdminLegalAudit,
   getAdminSecurityLogs,
   getAdminTelemetry,
+  setStoredToken,
   updateAdminLegalRequest
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -141,10 +142,13 @@ export function AdminShell({
     }
     setPwdStatus({ busy: true, type: '', message: '' });
     try {
-      await changeAdminPassword({
+      const res = await changeAdminPassword({
         currentPassword: pwdForm.currentPassword,
         newPassword: pwdForm.newPassword
       });
+      if (res?.token) {
+        setStoredToken(res.token);
+      }
       setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setPwdStatus({
         busy: false,

@@ -2,7 +2,7 @@
 
 > **Promesa de Producto:** *«Descubrí qué te hace abandonar la rutina y construí un sistema para mantenerlo en tu vida».*
 
-**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js), Fase 2 (Web App React+Vite PWA), Fase 3 (Integración Cloud + Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)) y R9 (Marco Legal AR + Ciberseguridad) documentados  
+**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js), Fase 2 (Web App React+Vite PWA), Fase 3 (Integración Cloud + Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)) y Blindaje Legal + Ciberseguridad (`R9`–`R11`) verificados  
 **Enfoque Estratégico:** Acompañamiento Híbrido 1-a-1 de Marca Personal (Fase 1) $\rightarrow$ Automatización Conductual (Fase 2) $\rightarrow$ Plataforma SaaS B2C/B2B2C (Fase 3)
 
 ---
@@ -38,6 +38,7 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R9_TEXTOS_LEGALES_LISTOS.md                  # [R9] Borradores listos (Checkboxes, Privacidad B2C/B2B, Términos y Deslinde)
 │   ├── ARQUITECTURA_BASE_DE_DATOS.md                # [BD] Esquema productivo completo de 15 tablas PostgreSQL/Supabase, MER y RLS
 │   ├── R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md# [R10] Matriz completa Requerimientos ↔ Pantallas ↔ API ↔ SQL + Guía visual
+│   ├── R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md       # [R11] Auditoría defensiva local, hallazgos SEC-01..10, hardening OWASP y suite E2E
 │   ├── visualizador_trazabilidad_entrenhabitos.html # [Archify] Mapa visual interactivo (Vista Simple cliente + Matriz RF/RNF + Extras)
 │   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN/PWA y recetas Guia_Ingenieria_IA
 ├── backend\                                         # [Fase 1] API REST Node.js + Express + PostgreSQL/Supabase (15 tablas con RLS)
@@ -106,8 +107,11 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 9. **[`docs/BITACORA_DESARROLLO.md`](docs/BITACORA_DESARROLLO.md) — Bitácora Cronológica y Recetas Transferibles a `Guia_Ingenieria_IA`**
    - Historial completo (despliegue Netlify, fix serverless, adaptación móvil para evitar superposición de badges, Proceso 1 ARCO, Proceso 2 `ADMIN` y aviso de actualización PWA «Instalar ahora / Luego») y **6 recetas probadas listas para sumar a `Guia_Ingenieria_IA`**.
 
-10. **[`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](docs/visualizador_trazabilidad_entrenhabitos.html) — Trazabilidad Requerimientos ↔ Sistema y Guía Visual (R10)**
+11. **[`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](docs/visualizador_trazabilidad_entrenhabitos.html) — Trazabilidad Requerimientos ↔ Sistema y Guía Visual (R10)**
     - Cruce completo de los **5 pilares originales del cliente**, **`RF-01` a `RF-18`**, **`RNF-01` a `RNF-06`**, guía visual pantalla por pantalla y detalle de las **10 funcionalidades extra** fuera del borrador inicial, acompañado por un visualizador interactivo HTML abrible con doble clic en cualquier navegador.
+
+12. **[`docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md`](docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md) — Auditoría Defensiva de Seguridad y Hardening OWASP (`SEC-01`..`SEC-10`)**
+    - Registro completo de debilidades detectadas y remediadas (revocación real de JWT vía `token_version`, Fail-Closed `JWT_SECRET`, pinning `HS256`, rate limiting anti-fuerza bruta `429`, aislamiento multi-tenant entre coaches, anti-mass-assignment y límites de payload `100kb`) verificadas localmente mediante `npm.cmd --prefix backend run test:security`.
 
 ---
 
@@ -141,11 +145,13 @@ El prototipo es **100% autocontenido (Zero-Build)** y no requiere instalar paque
 
 El proyecto incluye una suite de pruebas automatizadas E2E construida con el corredor nativo de Node.js (`node:test` y `node:assert/strict`).
 
-Para ejecutar las 43 pruebas en las 13 suites:
+Para ejecutar las 43 pruebas del prototipo y las suites backend/seguridad:
 
 ```powershell
 cd "c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS"
 node tests/e2e_verification.mjs
+npm.cmd --prefix backend test
+npm.cmd --prefix backend run test:security
 ```
 
 ---

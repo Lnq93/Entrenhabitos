@@ -11,7 +11,8 @@ export async function runMigrations(db) {
   const migrationFiles = [
     '001_initial_extended_schema.sql',
     '003_legal_compliance_arco.sql',
-    '004_admin_security_audit.sql'
+    '004_admin_security_audit.sql',
+    '005_security_hardening_tokens.sql'
   ];
   for (const fileName of migrationFiles) {
     const schemaPath = path.resolve(__dirname, '../../sql', fileName);
@@ -27,7 +28,7 @@ if (isDirectRun) {
   const db = createPgDb(config.databaseUrl);
   try {
     await runMigrations(db);
-    console.log('✅ Migracion 001 aplicada correctamente en PostgreSQL.');
+    console.log('✅ Migraciones 001, 003, 004 y 005 aplicadas correctamente en PostgreSQL.');
   } finally {
     await db.close();
   }

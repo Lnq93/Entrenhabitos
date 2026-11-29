@@ -9,10 +9,46 @@ import { createCoachRouter } from './routes/coach.routes.js';
 import { createLegalRouter } from './routes/legal.routes.js';
 import { createAdminRouter } from './routes/admin.routes.js';
 import { createErrorHandler } from './middleware/errorHandler.js';
+import { createRateLimiter } from './middleware/rateLimit.js';
 
-export function createApp({ db }) {
+export function createApp({ db, rateLimits = {} }) {
   const config = getConfig();
   const app = express();
+  app.disable('x-powered-by');
+
+  const rl = {
+    windowMs: rateLimits.windowMs ?? 15 * 60_000,
+    globalWindowMs: rateLimits.globalWindowMs ?? 60_000,
+    globalMax: rateLimits.globalMax ?? 300,
+    loginMax: rateLimits.loginMax ?? 15,
+    registerMax: rateLimits.registerMax ?? 10,
+    publicLegalMax: rateLimits.publicLegalMax ?? 10
+  };
+
+  const globalApiLimiter = createRateLimiter({
+    windowMs: rl.globalWindowMs,
+    max: rl.globalMax,
+    keyPrefix: 'global_api',
+    message: 'Limite de solicitudes excedido temporalmente. Intenta en un minuto.'
+  });
+  const loginLimiter = createRateLimiter({
+    windowMs: rl.windowMs,
+    max: rl.loginMax,
+    keyPrefix: 'auth_login',
+    message: 'Demasiados intentos de inicio de sesion. Espera unos minutos antes de reintentar.'
+  });
+  const registerLimiter = createRateLimiter({
+    windowMs: rl.windowMs,
+    max: rl.registerMax,
+    keyPrefix: 'auth_register',
+    message: 'Demasiados registros recientes desde esta conexion. Intenta mas tarde.'
+  });
+  const publicLegalLimiter = createRateLimiter({
+    windowMs: rl.windowMs,
+    max: rl.publicLegalMax,
+    keyPrefix: 'legal_public',
+    message: 'Demasiadas solicitudes enviadas. Intenta nuevamente en unos minutos.'
+  });
 
   const baseOrigins = config.corsOrigin === '*'
     ? true
@@ -25,7 +61,18 @@ export function createApp({ db }) {
   const isDev = config.nodeEnv !== 'production';
   const devLanRegex = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/;
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"]
+        }
+      },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'no-referrer' }
+    })
+  );
   app.use(
     cors({
       origin(origin, callback) {
@@ -40,7 +87,8 @@ export function createApp({ db }) {
       credentials: true
     })
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use('/api', globalApiLimiter);
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', async (_req, res, next) => {
     try {
@@ -55,6 +103,10 @@ export function createApp({ db }) {
       next(error);
     }
   });
+
+  app.post('/api/auth/login', loginLimiter);
+  app.post('/api/auth/register', registerLimiter);
+  app.post('/api/legal/arrepentimiento', publicLegalLimiter);
 
   app.use('/api/auth', createAuthRouter(db));
   app.use('/api/catalogs', createCatalogsRouter(db));

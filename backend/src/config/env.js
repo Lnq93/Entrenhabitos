@@ -37,12 +37,35 @@ function readEnv(key) {
   return process.env[key] ?? '';
 }
 
+export const DEV_JWT_FALLBACK = 'entrenhabitos-dev-secret-only-local-fallback';
+
+/**
+ * Valida en modo fail-closed que produccion cuente con un JWT_SECRET robusto.
+ */
+export function assertSafeJwtSecret(rawSecret, nodeEnv = 'development') {
+  const clean = String(rawSecret || '').trim();
+  if (nodeEnv === 'production') {
+    if (!clean || clean === DEV_JWT_FALLBACK || clean.length < 32) {
+      throw new Error(
+        'SECURITY_CONFIG_ERROR: JWT_SECRET invalido o inseguro en produccion (minimo 32 caracteres y distinto del valor de desarrollo)'
+      );
+    }
+    return clean;
+  }
+  return clean || DEV_JWT_FALLBACK;
+}
+
 export function getConfig() {
+  const nodeEnv = readEnv('NODE_ENV') || 'development';
+  const jwtSecret = assertSafeJwtSecret(readEnv('JWT_SECRET'), nodeEnv);
+  const demoFlag = String(readEnv('ENABLE_DEMO_MODE') || '').trim().toLowerCase();
+
   return {
     port: Number(readEnv('PORT') || 4000),
-    nodeEnv: readEnv('NODE_ENV') || 'development',
+    nodeEnv,
     corsOrigin: readEnv('CORS_ORIGIN') || 'http://localhost:5173',
-    jwtSecret: readEnv('JWT_SECRET') || 'entrenhabitos-dev-secret-only-local-fallback',
+    jwtSecret,
+    enableDemoMode: demoFlag !== 'false',
     supabaseProjectRef: readEnv('SUPABASE_PROJECT_REF') || '',
     supabaseUrl: readEnv('SUPABASE_URL') || '',
     supabasePublishableKey: readEnv('SUPABASE_PUBLISHABLE_KEY') || '',

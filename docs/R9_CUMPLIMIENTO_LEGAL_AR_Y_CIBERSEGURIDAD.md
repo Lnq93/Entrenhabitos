@@ -134,3 +134,16 @@ Completado el **28/11/2026**:
 4. **Consola `AdminShell.jsx` + Actualización PWA Sin Sorpresas (`useAppUpdate.js`, `UpdatePromptBanner.jsx`, `sw.js`, `vite.config.js`):** panel privado con 4 pestañas + aviso de nueva versión con opciones **«Instalar ahora»** / **«Luego»**.
 5. **Suites Verificadas:** `api.e2e.test.mjs` (`7/7 PASS` incluyendo Test 7 de Torre de Control `ADMIN` y auditoría), `supabase.integration.test.mjs` (`4/4 PASS`), `serverless.test.mjs` (`1/1 PASS`), `tests/e2e_verification.mjs` (`43/43 PASS`) y `vite build` (`2192` módulos, `version.json` y `sw.js` validados).
 
+---
+
+## 8. Estado de Implementación Verificada — Proceso 3 (Auditoría Defensiva Local y Hardening OWASP API `SEC-01`..`SEC-10`)
+
+Completado el **29/11/2026**:
+
+1. **Migración [`backend/sql/005_security_hardening_tokens.sql`](../backend/sql/005_security_hardening_tokens.sql):** añade `token_version INT NOT NULL DEFAULT 1` en `usuarios`, aplicada idempotentemente en Supabase Cloud y PGlite local.
+2. **Registro Formal y Remediación (`SEC-01` a `SEC-10`) en [`docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md`](./R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md):**
+   - Revocación inmediata de JWT al rotar contraseña `ADMIN` o eliminar cuenta vía ARCO (`createRequireAuth(db)` + `tv`), algoritmo fijado a `HS256` y `JWT_SECRET` Fail-Closed en producción (`assertSafeJwtSecret`).
+   - Rate limiting en memoria (`backend/src/middleware/rateLimit.js`) en `/api/auth/login`, `/api/auth/register`, `/api/legal/arrepentimiento` y `/api/*` con captura automática `RATE_LIMITED` en auditoría.
+   - Aislamiento multi-tenant estricto entre coaches (`u.coach_asignado_id = $1`, eliminando visibilidad de huérfanos `NULL` por otros coaches), eliminación de `.passthrough()` en onboarding, tope JSON `100kb` (`413`), headers CSP/helmet/`netlify.toml` endurecidos, ocultamiento de `err.detail` SQL en producción, mitigación de enumeración por timing (`DUMMY_PASSWORD_HASH`), kill-switch `ENABLE_DEMO_MODE` y política de contraseña mínima de 8 caracteres.
+3. **Suite Defensiva Automatizada Local ([`backend/tests/security.audit.test.mjs`](../backend/tests/security.audit.test.mjs)):** `npm.cmd --prefix backend run test:security` ejecutando 11 bloques de pruebas en memoria (`127.0.0.1` + PGlite) sin tráfico externo.
+

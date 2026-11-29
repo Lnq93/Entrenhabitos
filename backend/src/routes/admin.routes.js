@@ -1,6 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { createRequireAuth, requireRole } from '../middleware/auth.js';
 import { getRequestClientInfo } from '../services/auditService.js';
 import {
   changeAdminPassword,
@@ -22,6 +22,7 @@ const changePasswordSchema = z.object({
 
 export function createAdminRouter(db) {
   const router = express.Router();
+  const requireAuth = createRequireAuth(db);
 
   router.use(requireAuth, requireRole('ADMIN'));
 

@@ -1,6 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
-import { requireAuth, requireStudentAccess } from '../middleware/auth.js';
+import { createRequireAuth, requireStudentAccess } from '../middleware/auth.js';
 import {
   completeOnboarding,
   evaluateIntervention,
@@ -13,13 +13,13 @@ import {
 
 const onboardingSchema = z
   .object({
-    q_historial: z.string().min(1).optional(),
-    q_motivo_abandono: z.string().min(1).optional(),
-    q_reaccion_fallo: z.string().min(1).optional(),
-    q_disponibilidad: z.union([z.string().min(1), z.number()]).optional(),
-    q_version_minima: z.string().min(1).optional()
+    q_historial: z.string().min(1).max(80).optional(),
+    q_motivo_abandono: z.string().min(1).max(80).optional(),
+    q_reaccion_fallo: z.string().min(1).max(80).optional(),
+    q_disponibilidad: z.union([z.string().min(1).max(80), z.number().int().min(1).max(7)]).optional(),
+    q_version_minima: z.string().min(1).max(80).optional()
   })
-  .passthrough()
+  .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Debes enviar las respuestas del cuestionario de diagnostico'
   });
@@ -79,6 +79,7 @@ const scheduleInterviewSchema = z.object({
 
 export function createStudentsRouter(db) {
   const router = express.Router();
+  const requireAuth = createRequireAuth(db);
   const studentGuard = [requireAuth, requireStudentAccess(db)];
 
   router.get('/:studentId/summary', ...studentGuard, async (req, res, next) => {

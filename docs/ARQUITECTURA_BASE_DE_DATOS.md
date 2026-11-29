@@ -4,7 +4,7 @@
 **Motor Productivo:** PostgreSQL 17 en Supabase Cloud (`sa-east-1`)  
 **Motor de Pruebas Locales:** PGlite en memoria (`@electric-sql/pglite`)  
 **Política de Seguridad:** Row Level Security (**RLS Fail-Closed**) habilitada en el **100% de las tablas (15/15)**  
-**Fuente de Verdad SQL:** [`backend/sql/`](../backend/sql/) (`001` a `004` + semilla idempotente `002`)
+**Fuente de Verdad SQL:** [`backend/sql/`](../backend/sql/) (`001`, `003`, `004`, `005` + semilla idempotente `002`)
 
 > [!IMPORTANT]
 > Este documento consolida y actualiza el diseño relacional productivo vigente de **15 tablas**, ampliando el borrador inicial de 9 tablas descripto en [`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](./R6_ARQUITECTURA_TECNICA_REACT_SQL.md).
@@ -64,6 +64,7 @@ erDiagram
         int coach_asignado_id FK
         boolean es_demo
         boolean activo
+        int token_version "Revocacion JWT (Mig. 005)"
         timestamptz creado_en
         timestamptz actualizado_en
     }
@@ -282,6 +283,7 @@ Fuente única de identidades (`ALUMNO`, `COACH`, `ADMIN`) y relación de cohorte
 | `coach_asignado_id` | `INT` | `REFERENCES usuarios(id) ON DELETE SET NULL` | Coach responsable del alumno en la cohorte |
 | `es_demo` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Marca perfiles de prueba pública (nunca `ADMIN`) |
 | `activo` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | Bandera de cuenta activa |
+| `token_version` | `INT` | `NOT NULL DEFAULT 1` | Versión de sesión JWT (incrementa al rotar clave ADMIN para revocar tokens previos — Migración `005`) |
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Marca temporal UTC de alta |
 | `actualizado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Última modificación |
 
@@ -572,5 +574,6 @@ flowchart LR
 | 1 | [`001_initial_extended_schema.sql`](../backend/sql/001_initial_extended_schema.sql) | 12 tablas base + índices + RLS | `npm.cmd --prefix backend run db:migrate` |
 | 2 | [`003_legal_compliance_arco.sql`](../backend/sql/003_legal_compliance_arco.sql) | `consentimientos_legales`, `solicitudes_arco_arrepentimiento` + RLS | Incluido en `db:migrate` |
 | 3 | [`004_admin_security_audit.sql`](../backend/sql/004_admin_security_audit.sql) | `logs_seguridad_auditoria` + 3 índices + RLS | Incluido en `db:migrate` |
-| 4 | [`002_seed_demo_data.sql`](../backend/sql/002_seed_demo_data.sql) | Semilla idempotente (`B1..B5`, `INT-01..07`, 5 cuentas demo, 10 sesiones, 13 check-ins) | `npm.cmd --prefix backend run db:seed` |
-| 5 | `ensureAdmin.js` | Provisiona/verifica cuenta privada `ADMIN` desde `.env` | `npm.cmd --prefix backend run db:admin` |
+| 4 | [`005_security_hardening_tokens.sql`](../backend/sql/005_security_hardening_tokens.sql) | `token_version` en `usuarios` para revocación inmediata de JWT | Incluido en `db:migrate` |
+| 5 | [`002_seed_demo_data.sql`](../backend/sql/002_seed_demo_data.sql) | Semilla idempotente (`B1..B5`, `INT-01..07`, 5 cuentas demo, 10 sesiones, 13 check-ins) | `npm.cmd --prefix backend run db:seed` |
+| 6 | `ensureAdmin.js` | Provisiona/verifica cuenta privada `ADMIN` desde `.env` | `npm.cmd --prefix backend run db:admin` |

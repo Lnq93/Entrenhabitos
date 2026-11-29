@@ -10,36 +10,103 @@ export function signToken(user) {
       codigoExterno: user.codigo_externo,
       rol: user.rol,
       nombre: user.nombre,
-      email: user.email
+      email: user.email,
+      tv: Number(user.token_version ?? 1)
     },
     jwtSecret,
-    { expiresIn: '7d' }
+    { algorithm: 'HS256', expiresIn: '7d' }
   );
 }
 
-export function requireAuth(req, _res, next) {
+function extractBearerToken(req) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
-    return next(new AppError(401, 'UNAUTHORIZED', 'Token de autenticacion requerido'));
+    throw new AppError(401, 'UNAUTHORIZED', 'Token de autenticacion requerido');
   }
   const token = header.slice(7).trim();
   if (!token) {
-    return next(new AppError(401, 'UNAUTHORIZED', 'Token de autenticacion vacio'));
+    throw new AppError(401, 'UNAUTHORIZED', 'Token de autenticacion vacio');
   }
+  return token;
+}
 
+function verifyJwtPayload(token) {
+  const { jwtSecret } = getConfig();
   try {
-    const { jwtSecret } = getConfig();
-    const payload = jwt.verify(token, jwtSecret);
+    return jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
+  } catch {
+    throw new AppError(401, 'UNAUTHORIZED', 'Token invalido o expirado');
+  }
+}
+
+/**
+ * Middleware de autenticacion con verificacion de algoritmo HS256 y revocacion en tiempo real contra DB.
+ */
+export function createRequireAuth(db) {
+  return async (req, _res, next) => {
+    let payload;
+    try {
+      const token = extractBearerToken(req);
+      payload = verifyJwtPayload(token);
+    } catch (err) {
+      return next(err);
+    }
+
+    const userId = Number(payload?.sub);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return next(new AppError(401, 'UNAUTHORIZED', 'Token invalido o expirado'));
+    }
+
+    try {
+      const { rows } = await db.query(
+        `SELECT id, codigo_externo, nombre, email, rol, activo, token_version
+         FROM usuarios
+         WHERE id = $1`,
+        [userId]
+      );
+      const user = rows[0];
+      if (!user || !user.activo) {
+        return next(new AppError(401, 'UNAUTHORIZED', 'Sesion invalida o cuenta inactiva'));
+      }
+      const tokenVersion = Number(payload?.tv ?? 1);
+      if (Number(user.token_version ?? 1) !== tokenVersion) {
+        return next(new AppError(401, 'UNAUTHORIZED', 'Sesion revocada. Inicia sesion nuevamente'));
+      }
+
+      req.user = {
+        id: Number(user.id),
+        codigoExterno: user.codigo_externo,
+        rol: user.rol,
+        nombre: user.nombre,
+        email: user.email,
+        tokenVersion: Number(user.token_version ?? 1)
+      };
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
+}
+
+export function requireAuth(req, _res, next) {
+  try {
+    const token = extractBearerToken(req);
+    const payload = verifyJwtPayload(token);
+    const userId = Number(payload?.sub);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return next(new AppError(401, 'UNAUTHORIZED', 'Token invalido o expirado'));
+    }
     req.user = {
-      id: Number(payload.sub),
+      id: userId,
       codigoExterno: payload.codigoExterno,
       rol: payload.rol,
       nombre: payload.nombre,
-      email: payload.email
+      email: payload.email,
+      tokenVersion: Number(payload?.tv ?? 1)
     };
     return next();
-  } catch {
-    return next(new AppError(401, 'UNAUTHORIZED', 'Token invalido o expirado'));
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -56,7 +123,7 @@ export function requireRole(...roles) {
 }
 
 /**
- * Resuelve el alumno destino por id numerico o codigo_externo y valida acceso RBAC.
+ * Resuelve el alumno destino por id numerico o codigo_externo y valida aislamiento multi-tenant estricto.
  */
 export function requireStudentAccess(db) {
   return async (req, _res, next) => {
@@ -94,7 +161,8 @@ export function requireStudentAccess(db) {
       const isSelf = actor.rol === 'ALUMNO' && actor.id === student.id;
       const isAssignedCoach =
         actor.rol === 'COACH' &&
-        (student.coach_asignado_id === null || Number(student.coach_asignado_id) === actor.id);
+        student.coach_asignado_id !== null &&
+        Number(student.coach_asignado_id) === actor.id;
       const isAdmin = actor.rol === 'ADMIN';
 
       if (!isSelf && !isAssignedCoach && !isAdmin) {

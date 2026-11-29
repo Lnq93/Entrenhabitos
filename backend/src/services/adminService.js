@@ -1,5 +1,6 @@
 import { AppError } from '../utils/errors.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
+import { signToken } from '../middleware/auth.js';
 import { recordSecurityEvent } from './auditService.js';
 
 export async function getAdminTelemetry(db) {
@@ -112,7 +113,11 @@ export async function listSecurityLogs(db, { statusMin = null, codigoEvento = ''
   const params = [];
 
   if (statusMin !== null && statusMin !== undefined && String(statusMin).trim() !== '') {
-    params.push(Number(statusMin));
+    const parsedStatus = Number(statusMin);
+    if (!Number.isInteger(parsedStatus) || parsedStatus < 100 || parsedStatus > 599) {
+      return [];
+    }
+    params.push(parsedStatus);
     clauses.push(`l.status_http >= $${params.length}`);
   }
   if (codigoEvento && String(codigoEvento).trim() !== '') {
@@ -242,10 +247,16 @@ export async function changeAdminPassword(db, adminUserId, { currentPassword, ne
   }
 
   const nextHash = hashPassword(newPassword);
-  await db.query(
-    `UPDATE usuarios SET password_hash = $1, actualizado_en = NOW() WHERE id = $2`,
+  const updRes = await db.query(
+    `UPDATE usuarios
+     SET password_hash = $1,
+         token_version = token_version + 1,
+         actualizado_en = NOW()
+     WHERE id = $2
+     RETURNING id, codigo_externo, nombre, email, rol, token_version`,
     [nextHash, admin.id]
   );
+  const updatedAdmin = updRes.rows[0] || { ...admin, token_version: 2 };
 
   await recordSecurityEvent(db, {
     nivel: 'INFO',
@@ -257,8 +268,12 @@ export async function changeAdminPassword(db, adminUserId, { currentPassword, ne
     rolActor: 'ADMIN',
     ipOrigen: clientMeta.ipOrigen || null,
     userAgent: clientMeta.userAgent || null,
-    detalle: 'Contrasena del administrador rotada exitosamente desde Torre de Control'
+    detalle: 'Contrasena del administrador rotada y sesiones previas revocadas desde Torre de Control'
   });
 
-  return { updated: true, updatedAtUtc: new Date().toISOString() };
+  return {
+    updated: true,
+    updatedAtUtc: new Date().toISOString(),
+    token: signToken(updatedAdmin)
+  };
 }

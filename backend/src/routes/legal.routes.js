@@ -1,6 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { createRequireAuth } from '../middleware/auth.js';
 import {
   createPublicRequest,
   deleteMyAccountPermanently,
@@ -42,6 +42,7 @@ const deleteAccountSchema = z.object({
 
 export function createLegalRouter(db) {
   const router = express.Router();
+  const requireAuth = createRequireAuth(db);
 
   router.get('/documents', (_req, res) => {
     res.json(getLegalDocuments());

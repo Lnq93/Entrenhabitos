@@ -1,6 +1,6 @@
 import express from 'express';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.js';
+import { createRequireAuth } from '../middleware/auth.js';
 import {
   getCurrentUser,
   listDemoAccounts,
@@ -28,7 +28,7 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   nombre: z.string().trim().min(2).max(120),
   email: z.string().trim().email(),
-  password: z.string().min(6).max(100),
+  password: z.string().min(8, 'La contrasena debe tener al menos 8 caracteres').max(100),
   edad: z.number().int().min(14).max(110).nullable().optional(),
   profesion: z.string().trim().max(120).nullable().optional(),
   aceptoTerminos: z.boolean().refine((v) => v === true, {
@@ -42,6 +42,7 @@ const registerSchema = z.object({
 
 export function createAuthRouter(db) {
   const router = express.Router();
+  const requireAuth = createRequireAuth(db);
 
   router.get('/demo-accounts', async (_req, res, next) => {
     try {

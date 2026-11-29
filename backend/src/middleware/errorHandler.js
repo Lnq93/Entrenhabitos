@@ -20,6 +20,9 @@ function mapAuditClassification(err, statusCode) {
   if (statusCode === 429) {
     return { nivel: 'WARN', codigoEvento: 'RATE_LIMITED' };
   }
+  if (statusCode === 413) {
+    return { nivel: 'WARN', codigoEvento: 'PAYLOAD_TOO_LARGE' };
+  }
   if (statusCode >= 500) {
     return { nivel: 'ERROR', codigoEvento: 'INTERNAL_ERROR' };
   }
@@ -66,12 +69,13 @@ export function createErrorHandler(db = null) {
       typeof err.code === 'string' &&
       (err.code === '23503' || err.code === '23514' || err.code === '22P02')
     ) {
+      const isProd = process.env.NODE_ENV === 'production';
       statusCode = 400;
       payload = {
         error: {
           code: 'DATABASE_CONSTRAINT_ERROR',
           message: 'La operacion incumple una restriccion de integridad de los datos',
-          details: err.detail || err.message
+          ...(isProd ? {} : { details: err.detail || err.message })
         }
       };
     } else if (err?.type === 'entity.too.large' || err?.status === 413) {

@@ -58,6 +58,26 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
 
 ---
 
+## Cronología Reciente (29/11/2026 — GMT-3)
+
+### 6. Documentación Completa de Base de Datos y Sincronización Previa en GitHub
+* **Objetivo cumplido antes de iniciar la etapa de seguridad:** Dejar actualizada y versionada en GitHub toda la arquitectura relacional vigente en PostgreSQL 17 / Supabase.
+* **Entregables:**
+  * [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](ARQUITECTURA_BASE_DE_DATOS.md): Diagrama `erDiagram` completo de las **15 tablas**, diccionario detallado columna por columna, matriz de **14 índices**, política **RLS Fail-Closed (15/15)**, cascada de supresión ARCO y ciclo de migraciones.
+  * Actualización cruzada en [`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](R6_ARQUITECTURA_TECNICA_REACT_SQL.md), [`README.md`](../README.md) y regla en [`.gitignore`](../.gitignore) para excluir exports crudos `supabase-schema-*.svg/.png`.
+
+### 7. Proceso 3: Auditoría Defensiva Local, Migración `005` y Hardening OWASP API (`SEC-01`..`SEC-10`)
+* **Enfoque operativo:** Análisis ético con mentalidad ofensiva ejecutado **exclusivamente** en entorno local controlado (`127.0.0.1` + `@electric-sql/pglite`), sin tocar infraestructura externa.
+* **Hallazgos reales detectados, remediados y registrados en [`docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md`](R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md):**
+  1. **`SEC-01` (Revocación real de JWT):** Nueva migración [`backend/sql/005_security_hardening_tokens.sql`](../backend/sql/005_security_hardening_tokens.sql) añadiendo `token_version` en `usuarios` + middleware [`createRequireAuth(db)`](../backend/src/middleware/auth.js) + incremento atómico al rotar contraseña `ADMIN` y refresco transparente del token en [`AdminShell.jsx`](../frontend/src/views/admin/AdminShell.jsx).
+  2. **`SEC-02` & `SEC-03` (`JWT_SECRET` y algoritmo):** `assertSafeJwtSecret()` Fail-Closed en producción (`>= 32` chars) en [`env.js`](../backend/src/config/env.js) y fijación explícita `HS256` al firmar y verificar JWT.
+  3. **`SEC-04` (Rate Limiting):** Middleware [`rateLimit.js`](../backend/src/middleware/rateLimit.js) en `/api` global, `/api/auth/login`, `/api/auth/register` y `/api/legal/arrepentimiento`, registrando `429 RATE_LIMITED` en `logs_seguridad_auditoria`.
+  4. **`SEC-05` (Aislamiento Multi-Tenant estricto):** Eliminación de `coach_asignado_id IS NULL` para coaches comunes en `auth.js` y `coachService.js`; mantenimiento de vista global solo para `ADMIN`.
+  5. **`SEC-06`, `SEC-07`, `SEC-08`, `SEC-09` y `SEC-10`:** Eliminación de `.passthrough()` en `onboardingSchema`, acotamiento de `prescriptionSchema.payload`, límite JSON `100kb` (`413`), headers endurecidos en `helmet` y `netlify.toml`, ocultamiento de `err.detail` SQL en `production`, mitigación de enumeración temporal con `DUMMY_PASSWORD_HASH`, kill-switch `ENABLE_DEMO_MODE` + `rol != 'ADMIN'` en demo-login, contraseña mínima de 8 caracteres y auditoría estática XSS (`0` sinks peligrosos en `frontend/src`).
+* **Suite Defensiva Automatizada:** [`backend/tests/security.audit.test.mjs`](../backend/tests/security.audit.test.mjs) (`npm.cmd --prefix backend run test:security`) con **11/11 PASS**.
+
+---
+
 ## Recetas Probadas Listas para Sumar a `Guia_Ingenieria_IA`
 
 > Bloques preparados con el estándar de [`Guia_Ingenieria_IA/docs/BITACORA_Y_PROMPTS.md`](../../Guia_Ingenieria_IA/docs/BITACORA_Y_PROMPTS.md) (*En Criollo + Término Técnico + Qué Error Evita*) para incorporarlos al manual cuando continuemos con ese repositorio:
@@ -86,6 +106,18 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
    * *En criollo:* No recargues la app de golpe mientras la persona está entrenando o cargando datos: avisale arriba cuando haya cambios y dejala elegir «Instalar ahora» o «Luego».
    * *Término técnico:* Service Worker sin `self.skipWaiting()` automático en `install`, emisión de `version.json` con `buildId` por compilación Vite, headers `no-cache` en hosting y transición controlada vía `postMessage({ type: 'SKIP_WAITING' })`.
    * *Qué error evita:* Pérdida de pantallas a mitad de uso y caché vieja atrapada en teléfonos Android/iOS tras un nuevo deploy.
+7. **Revocación Inmediata de Sesiones JWT con `token_version`**
+   * *En criollo:* Si cambias tu contraseña o das de baja tu cuenta, el pase viejo que ya estaba emitido tiene que dejar de servir en el segundo cero, sin esperar a que venza en 7 días.
+   * *Término técnico:* Columna `token_version` en `usuarios` embebida en el claim `tv` del JWT (`HS256`), validada junto con `activo = TRUE` en middleware `createRequireAuth(db)` e incrementada atómicamente al rotar contraseña.
+   * *Qué error evita:* Sesiones zombis de atacantes o cuentas eliminadas por ARCO que siguen operando con tokens antiguos todavía vigentes por firma.
+8. **Rate Limiter Ligero en Express 5 Conectado a Auditoría en Base de Datos**
+   * *En criollo:* Si alguien prueba muchas claves seguidas o intenta inundar formularios públicos, el servidor le pone un freno temporal y además anota el bloqueo para que el administrador lo vea.
+   * *Término técnico:* Ventana fija en memoria por IP (`X-RateLimit-*` + `Retry-After`) que delega un `AppError(429, 'RATE_LIMITED')` al middleware global `createErrorHandler(db)` para persistencia síncrona antes de responder.
+   * *Qué error evita:* Ataques de fuerza bruta sobre login o saturación de tablas públicas sin dejar rastro forense ni requerir infraestructura externa adicional en etapa MVP.
+9. **Aislamiento Multi-Tenant Estricto sin Comodín `IS NULL`**
+   * *En criollo:* En sistemas donde varios entrenadores comparten plataforma, un usuario común jamás debería ver alumnos que todavía no tienen dueño asignado; solo el administrador supervisa todo.
+   * *Término técnico:* Clausula explícita `coach_asignado_id = $1` (sin `OR coach_asignado_id IS NULL`) para rol `COACH`, separando privilegios de lectura global exclusivamente mediante `actorRole === 'ADMIN'`.
+   * *Qué error evita:* Fugas horizontales IDOR entre entrenadores o exposición involuntaria de registros huérfanos en plataformas B2B2C.
 
 ---
 
@@ -93,5 +125,7 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
 
 ### Prompt — Proceso 2: Módulo Privado `ADMIN` ("Torre de Control y Seguridad") ✅ COMPLETADO (28/11/2026)
 
-### Prompt — Proceso 3: Hardening OWASP API y Batería de Ataques Simulados
-> *"Siguiendo el Protocolo de Ciberseguridad de `docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`, aplicá el hardening completo en `backend/src/app.js` (rate limit estricto en `/api/auth/*` y `/api/legal/arrepentimiento`, CSP estricta en `helmet`, límite JSON `100kb` → `413` y sanitización de logs) y creá + ejecutá la suite `backend/tests/security.pentest.test.mjs` únicamente contra entorno local efímero (`localhost`/PGlite) simulando IDOR, SQLi, XSS almacenado, manipulación de JWT / `alg: none`, fuerza bruta (`429`) y payload bomb (`413`). Verificá todas las suites y documentá los resultados."*
+### Prompt — Proceso 3: Auditoría de Seguridad Local y Hardening OWASP API ✅ COMPLETADO (29/11/2026)
+
+### Prompt — Próxima Etapa: Lanzamiento Comercial (Cierre de Piloto Demo → Producción Comercial)
+> *"El cliente ya validó la beta en Netlify y pasamos a lanzamiento comercial abierto. Configurá `ENABLE_DEMO_MODE=false` en Netlify, rotá las contraseñas/claves demo o purgalas de producción dejando la cohorte real, marcá `JWT_SECRET` como secreto y rotalo en Netlify, y evaluá migrar el token SPA a cookies `HttpOnly; SameSite=Lax` ejecutando toda la batería `test`, `test:security` y `test:supabase`."*
