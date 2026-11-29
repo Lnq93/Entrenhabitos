@@ -103,3 +103,15 @@ export const createCoachPrescription = (studentId, payload) =>
 export const getCoachInterviews = () => apiRequest('/api/coach/interviews');
 export const updateCoachInterview = (interviewId, payload) =>
   apiRequest(`/api/coach/interviews/${interviewId}`, { method: 'PATCH', body: payload });
+
+export const getLegalDocuments = () => apiRequest('/api/legal/documents', { token: '' });
+export const submitArrepentimiento = (payload) =>
+  apiRequest('/api/legal/arrepentimiento', { method: 'POST', body: payload, token: '' });
+export const getMyPrivacy = () => apiRequest('/api/legal/my-privacy');
+export const updatePrivacyPreferences = (payload) =>
+  apiRequest('/api/legal/my-privacy/preferences', { method: 'PATCH', body: payload });
+export const exportMyData = () => apiRequest('/api/legal/my-data/export');
+export const rectifyMyProfile = (payload) =>
+  apiRequest('/api/legal/my-data/rectify', { method: 'PATCH', body: payload });
+export const deleteMyAccount = (confirmacion) =>
+  apiRequest('/api/legal/my-account', { method: 'DELETE', body: { confirmacion } });

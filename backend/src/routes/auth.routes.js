@@ -8,6 +8,7 @@ import {
   loginWithDemoAccount,
   registerStudent
 } from '../services/authService.js';
+import { extractClientMetadata } from '../services/legalService.js';
 
 const demoLoginSchema = z
   .object({
@@ -29,7 +30,14 @@ const registerSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(6).max(100),
   edad: z.number().int().min(14).max(110).nullable().optional(),
-  profesion: z.string().trim().max(120).nullable().optional()
+  profesion: z.string().trim().max(120).nullable().optional(),
+  aceptoTerminos: z.boolean().refine((v) => v === true, {
+    message: 'Debes aceptar los Términos, Política de Privacidad y declaración de Aptitud Física'
+  }),
+  aceptoDatosSensibles: z.boolean().refine((v) => v === true, {
+    message: 'Debes otorgar consentimiento expreso para tus datos de bienestar y transferencia cloud (Ley 25.326)'
+  }),
+  aceptoComunicaciones: z.boolean().optional().default(true)
 });
 
 export function createAuthRouter(db) {
@@ -68,7 +76,7 @@ export function createAuthRouter(db) {
   router.post('/register', async (req, res, next) => {
     try {
       const parsed = registerSchema.parse(req.body);
-      const result = await registerStudent(db, parsed);
+      const result = await registerStudent(db, parsed, extractClientMetadata(req));
       res.status(201).json(result);
     } catch (error) {
       next(error);

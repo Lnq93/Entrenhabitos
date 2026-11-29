@@ -7,7 +7,8 @@ import {
   ClipboardList,
   ArrowRightLeft,
   LogOut,
-  RefreshCw
+  RefreshCw,
+  ShieldCheck
 } from 'lucide-react';
 import {
   getStudentSummary,
@@ -33,7 +34,7 @@ const TABS = [
   { id: 'onboarding', label: 'Diagnóstico', icon: ClipboardList }
 ];
 
-export function StudentShell({ onOpenDemoSwitcher }) {
+export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
   const { user, catalogs, logout } = useAuth();
   const [tab, setTab] = useState('hoy');
   const [summary, setSummary] = useState(null);
@@ -146,6 +147,13 @@ export function StudentShell({ onOpenDemoSwitcher }) {
           </div>
           <button
             type="button"
+            onClick={() => onOpenTrustCenter?.('arco')}
+            className="w-full flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-cyan-300 hover:border-cyan-400/50"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Privacidad, FAQ y ARCO
+          </button>
+          <button
+            type="button"
             onClick={onOpenDemoSwitcher}
             className="w-full flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-lime-400/50"
           >
@@ -162,45 +170,77 @@ export function StudentShell({ onOpenDemoSwitcher }) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 md:pl-64 pb-24 md:pb-8 flex flex-col">
-        {/* Topbar Movil + Acciones */}
-        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-xl md:hidden">{user?.avatar || '👤'}</span>
-            <div className="min-w-0">
-              <h1 className="text-sm md:text-base font-extrabold text-white truncate">
-                {user?.nombre}
-              </h1>
-              <p className="text-[11px] text-slate-400 truncate">
-                {summary?.perfil?.arquetipo || 'Cargando perfil...'}
-              </p>
+      <div className="flex-1 md:pl-64 pb-16 md:pb-8 flex flex-col">
+        {/* Topbar Movil + Tabs Superiores (evita superposicion con badges inferiores y barra gestual) */}
+        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
+          <div className="px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-xl md:hidden">{user?.avatar || '👤'}</span>
+              <div className="min-w-0">
+                <h1 className="text-sm md:text-base font-extrabold text-white truncate">
+                  {user?.nombre}
+                </h1>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {summary?.perfil?.arquetipo || 'Cargando perfil...'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onOpenTrustCenter?.('arco')}
+                className="md:hidden rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-2 text-cyan-300 hover:text-cyan-200"
+                title="Privacidad, FAQ y Derechos ARCO"
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={loadSummary}
+                className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:text-white"
+                title="Actualizar"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenDemoSwitcher}
+                className="md:hidden inline-flex items-center gap-1 rounded-xl border border-lime-500/40 bg-lime-500/10 px-2.5 py-1.5 text-xs font-bold text-lime-300"
+              >
+                <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="md:hidden rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:text-red-300"
+                title="Salir"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={loadSummary}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:text-white"
-              title="Actualizar"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenDemoSwitcher}
-              className="md:hidden inline-flex items-center gap-1 rounded-xl border border-lime-500/40 bg-lime-500/10 px-2.5 py-1.5 text-xs font-bold text-lime-300"
-            >
-              <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
-            </button>
-            <button
-              type="button"
-              onClick={logout}
-              className="md:hidden rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:text-red-300"
-              title="Salir"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+
+          <nav className="md:hidden grid grid-cols-5 border-t border-slate-800/80 bg-slate-950/90">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition ${
+                    active
+                      ? 'text-lime-400 border-lime-400 bg-lime-400/5'
+                      : 'text-slate-400 border-transparent hover:text-slate-200'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 mb-0.5" />
+                  <span className="truncate max-w-full px-1">{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </header>
 
         <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto">
@@ -250,29 +290,6 @@ export function StudentShell({ onOpenDemoSwitcher }) {
           ) : null}
         </main>
       </div>
-
-      {/* Bottom Navigation Bar Movil (Zona del pulgar) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md safe-bottom">
-        <div className="grid grid-cols-5">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`flex flex-col items-center justify-center py-2.5 text-[10px] font-bold transition ${
-                  active ? 'text-lime-400' : 'text-slate-400'
-                }`}
-              >
-                <Icon className="h-5 w-5 mb-0.5" />
-                <span className="truncate max-w-full px-1">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }

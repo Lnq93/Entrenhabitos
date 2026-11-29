@@ -112,6 +112,14 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const savedToken = getStoredToken();
+    if (!savedToken) return null;
+    const meRes = await getMe();
+    setUser(meRes.user);
+    return meRes.user;
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -127,7 +135,8 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
-        refreshDemoAccounts
+        refreshDemoAccounts,
+        refreshUser
       }}
     >
       {children}

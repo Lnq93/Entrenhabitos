@@ -34,9 +34,11 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R6_ARQUITECTURA_TECNICA_REACT_SQL.md         # [R6] Arquitectura de Producción: JS, React, React Native + Base de Datos SQL
 │   ├── R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md     # [R7] Guion de Entrevista con Lic. Mariano Cáceres (@entrenhabitos) + Validación Prototipo v2.2
 │   ├── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
-│   └── R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md # [R9] Marco Legal República Argentina (Ley 25.326/AAIP, 24.240) y Ciberseguridad
-├── backend\                                         # [Fase 1] API REST Node.js + Express + SQL PostgreSQL/Supabase (12 tablas)
-├── frontend\                                        # [Fase 2] Web App Adaptativa React + Vite + Tailwind CSS + PWA
+│   ├── R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md # [R9] Marco Legal República Argentina (Ley 25.326/AAIP, 24.240) y Ciberseguridad
+│   ├── R9_TEXTOS_LEGALES_LISTOS.md                  # [R9] Borradores listos (Checkboxes, Privacidad B2C/B2B, Términos y Deslinde)
+│   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, decisiones Cloud/Netlify, Proceso 1 ARCO y recetas Guia_Ingenieria_IA
+├── backend\                                         # [Fase 1] API REST Node.js + Express + PostgreSQL/Supabase (14 tablas con RLS)
+├── frontend\                                        # [Fase 2] Web App Adaptativa React + Vite + Tailwind CSS + PWA + Centro ARCO
 ├── netlify\functions\api.mjs                        # [Deploy] Adaptador Serverless Netlify Functions para API Node.js + Supabase
 ├── netlify.toml                                     # [Deploy] Configuración de build, redirects /api/* y SPA fallback en Netlify
 ├── iniciar_app.ps1                                  # [Fase 3] Script de arranque en vivo Backend (Supabase) + Frontend (PC/Wi-Fi)
@@ -93,7 +95,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 
 8. **[`docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`](docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md) y [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md) — Cumplimiento Legal en la República Argentina y Protocolo de Ciberseguridad (R9)**
    - **Marco Normativo Argentino:** Ley `25.326` (Datos Sensibles Art. 7, RLNP Art. 21, Derechos ARCO), **Res. AAIP `47/2018`** (Seguridad Informática), Transferencia Internacional (**Disp. `60-E/2016`** y **Res. `198/2023`**), Ley `24.240` (Botón de Arrepentimiento), Deslinde Médico/Psicología (`Ley 23.277` / `26.529`), Propiedad Intelectual (`11.723` DNDA / `22.362` INPI) y `Ley 26.388` (Ciberdelitos).
-   - **Borradores Listos + Plan de Implementación + Pentesting Defensivo:** Políticas B2C y Anexo B2B (gimnasios/empresas), checkboxes de consentimiento, Términos y Descargo Médico en [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md), módulo ARCO, Torre de Control `ADMIN` y batería de ataques simulados OWASP contra entorno controlado.
+   - **Borradores Listos + Plan de Implementación + Pentesting Defensivo:** Políticas B2C y Anexo B2B (gimnasios/empresas), checkboxes de consentimiento, Términos y Descargo Médico en [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md), **Centro de Confianza y Derechos ARCO ya integrados en la app** (`/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento`), y hoja de ruta de Torre de Control `ADMIN` + ataques simulados OWASP.
+
+9. **[`docs/BITACORA_DESARROLLO.md`](docs/BITACORA_DESARROLLO.md) — Bitácora Cronológica y Recetas Transferibles a `Guia_Ingenieria_IA`**
+   - Historial completo (despliegue Netlify, fix serverless, adaptación móvil para evitar superposición de badges, implementación legal Proceso 1) y **recetas probadas listas para sumar a `Guia_Ingenieria_IA`**.
 
 ---
 

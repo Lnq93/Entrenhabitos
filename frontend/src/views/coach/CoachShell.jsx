@@ -6,7 +6,8 @@ import {
   Calendar,
   ArrowRightLeft,
   LogOut,
-  RefreshCw
+  RefreshCw,
+  ShieldCheck
 } from 'lucide-react';
 import {
   createCoachPrescription,
@@ -29,7 +30,7 @@ const TABS = [
   { id: 'turnos', label: 'Turnos', icon: Calendar }
 ];
 
-export function CoachShell({ onOpenDemoSwitcher }) {
+export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('semaforo');
   const [dashboard, setDashboard] = useState(null);
@@ -181,6 +182,13 @@ export function CoachShell({ onOpenDemoSwitcher }) {
           </div>
           <button
             type="button"
+            onClick={() => onOpenTrustCenter?.('privacidad')}
+            className="w-full flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-cyan-300 hover:border-cyan-400/50"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Centro Legal, B2B y ARCO
+          </button>
+          <button
+            type="button"
             onClick={onOpenDemoSwitcher}
             className="w-full flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/50"
           >
@@ -196,41 +204,77 @@ export function CoachShell({ onOpenDemoSwitcher }) {
         </div>
       </aside>
 
-      <div className="flex-1 md:pl-64 pb-24 md:pb-8 flex flex-col">
-        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-sm md:text-base font-extrabold text-white truncate">
-              Coach • {user?.nombre}
-            </h1>
-            <p className="text-[11px] text-cyan-300">
-              {redAlerts > 0 ? `${redAlerts} alumno(s) en riesgo crítico` : 'Cohorte estable'}
-            </p>
+      <div className="flex-1 md:pl-64 pb-16 md:pb-8 flex flex-col">
+        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
+          <div className="px-4 py-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="text-sm md:text-base font-extrabold text-white truncate">
+                Coach • {user?.nombre}
+              </h1>
+              <p className="text-[11px] text-cyan-300">
+                {redAlerts > 0 ? `${redAlerts} alumno(s) en riesgo crítico` : 'Cohorte estable'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onOpenTrustCenter?.('privacidad')}
+                className="md:hidden rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-2 text-cyan-300 hover:text-cyan-200"
+                title="Centro Legal y ARCO"
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={loadAll}
+                className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:text-white"
+                title="Actualizar"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenDemoSwitcher}
+                className="md:hidden inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-bold text-cyan-200"
+              >
+                <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="md:hidden rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:text-red-300"
+                title="Salir"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={loadAll}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:text-white"
-              title="Actualizar"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenDemoSwitcher}
-              className="md:hidden inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-bold text-cyan-200"
-            >
-              <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
-            </button>
-            <button
-              type="button"
-              onClick={logout}
-              className="md:hidden rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:text-red-300"
-              title="Salir"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+
+          {/* Tabs Movil del Coach debajo del header (libre de badges inferiores) */}
+          <nav className="md:hidden grid grid-cols-4 border-t border-slate-800/80 bg-slate-950/90">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`relative flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition ${
+                    active
+                      ? 'text-cyan-300 border-cyan-400 bg-cyan-400/5'
+                      : 'text-slate-400 border-transparent hover:text-slate-200'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 mb-0.5" />
+                  <span className="truncate max-w-full px-1">{t.label}</span>
+                  {t.id === 'semaforo' && redAlerts > 0 && (
+                    <span className="absolute top-1.5 right-5 h-2 w-2 rounded-full bg-red-500" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </header>
 
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
@@ -283,32 +327,6 @@ export function CoachShell({ onOpenDemoSwitcher }) {
           ) : null}
         </main>
       </div>
-
-      {/* Bottom Navigation Bar Movil del Coach */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md safe-bottom">
-        <div className="grid grid-cols-4">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`relative flex flex-col items-center justify-center py-2.5 text-[10px] font-bold transition ${
-                  active ? 'text-cyan-300' : 'text-slate-400'
-                }`}
-              >
-                <Icon className="h-5 w-5 mb-0.5" />
-                <span>{t.label}</span>
-                {t.id === 'semaforo' && redAlerts > 0 && (
-                  <span className="absolute top-1.5 right-6 h-2 w-2 rounded-full bg-red-500" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }

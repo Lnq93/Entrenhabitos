@@ -123,3 +123,11 @@ Construido con **React + Vite + Tailwind CSS + Lucide Icons + PWA (`manifest.web
   * `.gitignore` excluye `.env`, `backend/.env`, `frontend/.env` y `.netlify/`; ningún secreto ni credencial de Supabase vive en el repositorio Git ni en el bundle del frontend.
   * Las subidas limpias a Netlify deben realizarse desde un índice exportado (`git checkout-index`) o build conectado a Git para evitar que `@netlify/mcp` empaquete archivos `.env` locales ignorados por Git; si existieron builds fallidos previos antes de exportar en limpio, rotar la contraseña de base de datos en Supabase y actualizar `DATABASE_URL` en Netlify Settings.
 
+---
+
+## 7. Proceso 1 Legal (ARCO + Centro de Confianza) y Adaptación Móvil
+
+* **Migración `003_legal_compliance_arco.sql` (14 tablas con RLS en total):** Añade `consentimientos_legales` y `solicitudes_arco_arrepentimiento` ejecutadas tanto en Supabase Cloud como en el arnés local PGlite (`migrate.js`, `serverLocal.js`, `api.e2e.test.mjs`).
+* **Capa Legal API + Frontend:** Router [`backend/src/routes/legal.routes.js`](../backend/src/routes/legal.routes.js) + componente [`frontend/src/components/TrustCenterModal.jsx`](../frontend/src/components/TrustCenterModal.jsx) con FAQ buscable, Privacidad B2C/B2B + AAIP, Términos con Deslinde Médico, Botón de Arrepentimiento público y autogestión completa ARCO.
+* **Adaptación de Navegación Móvil Anti-Solapamiento:** En pantallas `< md`, `StudentShell` y `CoachShell` integran la barra de pestañas dentro del header sticky superior (con `pb-16`/`pb-20` en vistas y modales) para evitar colisión táctil o visual con el badge flotante *"Powered by Netlify"* en la esquina inferior derecha del plan gratuito.
+

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Zap, Shield, Sparkles, ArrowRight, UserPlus, LogIn } from 'lucide-react';
+import { Zap, Shield, Sparkles, ArrowRight, UserPlus, LogIn, ShieldCheck, HelpCircle, Scale, RotateCcw, FileText } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
 
-export function LoginView() {
+export function LoginView({ onOpenTrustCenter }) {
   const { demoAccounts, health, switchDemoAccount, login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('coach@entrenhabitos.app');
@@ -11,6 +11,9 @@ export function LoginView() {
   const [nombre, setNombre] = useState('');
   const [profesion, setProfesion] = useState('');
   const [edad, setEdad] = useState('');
+  const [aceptoTerminos, setAceptoTerminos] = useState(false);
+  const [aceptoDatosSensibles, setAceptoDatosSensibles] = useState(false);
+  const [aceptoComunicaciones, setAceptoComunicaciones] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,12 +37,20 @@ export function LoginView() {
       if (mode === 'login') {
         await login({ email, password });
       } else {
+        if (!aceptoTerminos || !aceptoDatosSensibles) {
+          throw new Error(
+            'Debés aceptar los Términos y otorgar tu consentimiento para Datos Sensibles (Ley N° 25.326) antes de crear la cuenta.'
+          );
+        }
         await register({
           nombre,
           email,
           password,
           edad: edad ? Number(edad) : null,
-          profesion: profesion || null
+          profesion: profesion || null,
+          aceptoTerminos,
+          aceptoDatosSensibles,
+          aceptoComunicaciones
         });
       }
     } catch (err) {
@@ -50,7 +61,7 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-dvh px-4 py-6 md:px-8 md:py-10 flex items-center justify-center">
+    <div className="min-h-dvh px-4 pt-6 pb-20 md:px-8 md:py-10 flex flex-col items-center justify-center gap-6">
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Columna Izquierda: Propuesta de Valor + Acceso Demo 1-Clic */}
         <div className="lg:col-span-7 space-y-5 animate-fade-up">
@@ -240,6 +251,62 @@ export function LoginView() {
               />
             </div>
 
+            {mode === 'register' && (
+              <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-300">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={aceptoTerminos}
+                    onChange={(e) => setAceptoTerminos(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 accent-lime-400 shrink-0"
+                  />
+                  <span>
+                    Acepto los{' '}
+                    <button
+                      type="button"
+                      onClick={() => onOpenTrustCenter?.('terminos')}
+                      className="text-cyan-300 underline hover:text-cyan-200 font-semibold"
+                    >
+                      Términos, Condiciones y Deslinde Médico
+                    </button>{' '}
+                    y declaro contar con certificado de aptitud física vigente.
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={aceptoDatosSensibles}
+                    onChange={(e) => setAceptoDatosSensibles(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 accent-lime-400 shrink-0"
+                  />
+                  <span>
+                    Otorgo consentimiento expreso (Art. 7 y 12 Ley 25.326) según la{' '}
+                    <button
+                      type="button"
+                      onClick={() => onOpenTrustCenter?.('privacidad')}
+                      className="text-lime-300 underline hover:text-lime-200 font-semibold"
+                    >
+                      Política de Privacidad
+                    </button>{' '}
+                    para mis datos de hábito y alojamiento cloud en Brasil / EE. UU.
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={aceptoComunicaciones}
+                    onChange={(e) => setAceptoComunicaciones(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 accent-cyan-400 shrink-0"
+                  />
+                  <span>Deseo recibir recordatorios de hábito (opcional; revocable por Oposición ARCO).</span>
+                </label>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={busy}
@@ -254,6 +321,50 @@ export function LoginView() {
           </form>
         </div>
       </div>
+
+      {/* Footer Legal Publico (Accesible sin Login - Argentina) */}
+      <footer className="w-full max-w-6xl rounded-2xl border border-slate-800/90 bg-slate-900/75 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+        <span className="text-[11px] text-slate-400 text-center sm:text-left">
+          Cumplimiento República Argentina · Ley N° 25.326 (AAIP) · Ley N° 24.240
+        </span>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenTrustCenter?.('privacidad')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Privacidad B2C / B2B
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenTrustCenter?.('terminos')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
+          >
+            <FileText className="h-3.5 w-3.5 text-slate-300" /> Términos y Apto
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenTrustCenter?.('faq')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-lime-400"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-lime-400" /> Preguntas Frecuentes
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenTrustCenter?.('arco')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-lime-400"
+          >
+            <Scale className="h-3.5 w-3.5 text-lime-300" /> Derechos ARCO
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenTrustCenter?.('arrepentimiento')}
+            className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Botón de Arrepentimiento
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }

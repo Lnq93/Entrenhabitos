@@ -34,9 +34,11 @@ async function apiFetch(route, { method = 'GET', token = null, body = undefined 
 test.before(async () => {
   pglite = new PGlite();
   const schemaSql = await fs.readFile(path.join(sqlDir, '001_initial_extended_schema.sql'), 'utf8');
+  const legalSql = await fs.readFile(path.join(sqlDir, '003_legal_compliance_arco.sql'), 'utf8');
   const seedSql = await fs.readFile(path.join(sqlDir, '002_seed_demo_data.sql'), 'utf8');
 
   await pglite.exec(schemaSql);
+  await pglite.exec(legalSql);
   // Ejecutar semilla dos veces seguidas para demostrar 100% idempotencia
   await pglite.exec(seedSql);
   await pglite.exec(seedSql);
@@ -128,7 +130,7 @@ test('2. Autenticacion Demo, Login Credenciales, Registro y Control RBAC', async
   const forbiddenOtherStudent = await apiFetch('/api/students/alumno_carlos/summary', { token: martinToken });
   assert.equal(forbiddenOtherStudent.status, 403);
 
-  // Registro nuevo alumno
+  // Registro nuevo alumno con consentimientos legales AR
   const regRes = await apiFetch('/api/auth/register', {
     method: 'POST',
     body: {
@@ -136,7 +138,9 @@ test('2. Autenticacion Demo, Login Credenciales, Registro y Control RBAC', async
       email: 'valentina@test.app',
       password: 'Password2026!',
       edad: 28,
-      profesion: 'Arquitecta'
+      profesion: 'Arquitecta',
+      aceptoTerminos: true,
+      aceptoDatosSensibles: true
     }
   });
   assert.equal(regRes.status, 201);
@@ -372,4 +376,138 @@ test('5. Coach Dashboard, Busqueda Fail-Closed, Prescripciones en Vivo y Ciclo E
   assert.equal(reopenRes.status, 200);
   assert.equal(reopenRes.data.interview.estado, 'confirmada');
   assert.equal(reopenRes.data.interview.completadaEn, null);
+});
+
+test('6. Cumplimiento Legal AR, Consentimiento Obligatorio, Boton de Arrepentimiento y Derechos ARCO Completo', async () => {
+  // 6.1 Documentacion legal publica (B2C, B2B, Terminos, FAQ, leyenda AAIP)
+  const docsRes = await apiFetch('/api/legal/documents');
+  assert.equal(docsRes.status, 200);
+  assert.ok(docsRes.data.documents.privacidadB2C.secciones.length >= 4);
+  assert.ok(docsRes.data.documents.privacidadB2B.secciones.length >= 4);
+  assert.ok(docsRes.data.documents.terminos.secciones.length >= 4);
+  assert.ok(docsRes.data.documents.faqs.length >= 10);
+  assert.ok(docsRes.data.documents.leyendaAaip.includes('AGENCIA DE ACCESO'));
+
+  // 6.2 Registro sin consentimientos obligatorios debe fallar con 400
+  const rejectedReg = await apiFetch('/api/auth/register', {
+    method: 'POST',
+    body: {
+      nombre: 'Sin Consentimiento',
+      email: 'sinconsent@test.app',
+      password: 'Password2026!',
+      aceptoTerminos: true,
+      aceptoDatosSensibles: false
+    }
+  });
+  assert.equal(rejectedReg.status, 400);
+
+  // 6.3 Registro valido guarda consentimiento auditable en PostgreSQL
+  const regArco = await apiFetch('/api/auth/register', {
+    method: 'POST',
+    body: {
+      nombre: 'Camila Legal AR',
+      email: 'camila.arco@test.app',
+      password: 'Password2026!',
+      edad: 32,
+      profesion: 'Abogada',
+      aceptoTerminos: true,
+      aceptoDatosSensibles: true,
+      aceptoComunicaciones: true
+    }
+  });
+  assert.equal(regArco.status, 201);
+  const camilaToken = regArco.data.token;
+  const camilaId = regArco.data.user.id;
+
+  const privRes = await apiFetch('/api/legal/my-privacy', { token: camilaToken });
+  assert.equal(privRes.status, 200);
+  assert.equal(privRes.data.consentimientos.length, 1);
+  assert.equal(privRes.data.consentimientos[0].acepto_datos_sensibles, true);
+  assert.equal(privRes.data.aceptoComunicaciones, true);
+
+  // 6.4 Boton de Arrepentimiento publico sin login (Res. 424/2020)
+  const arrepRes = await apiFetch('/api/legal/arrepentimiento', {
+    method: 'POST',
+    body: {
+      nombre: 'Cliente Invitado',
+      email: 'invitado@test.app',
+      motivo: 'Solicito revocar suscripcion dentro de los 10 dias corridos.',
+      tipo: 'ARREPENTIMIENTO'
+    }
+  });
+  assert.equal(arrepRes.status, 201);
+  assert.ok(arrepRes.data.codigoTramite.startsWith('ARREP-'));
+
+  // 6.5 Derecho O (Oposicion a comunicaciones)
+  const opoRes = await apiFetch('/api/legal/my-privacy/preferences', {
+    method: 'PATCH',
+    token: camilaToken,
+    body: { aceptoComunicaciones: false }
+  });
+  assert.equal(opoRes.status, 200);
+  assert.equal(opoRes.data.aceptoComunicaciones, false);
+  assert.ok(opoRes.data.codigoTramite.startsWith('ARCO-OPO-'));
+
+  // 6.6 Derecho A (Acceso y portabilidad JSON sin password_hash)
+  const expRes = await apiFetch('/api/legal/my-data/export', { token: camilaToken });
+  assert.equal(expRes.status, 200);
+  assert.ok(expRes.data.codigoTramite.startsWith('ARCO-ACC-'));
+  assert.equal(expRes.data.datos.usuario.email, 'camila.arco@test.app');
+  assert.equal(expRes.data.datos.usuario.password_hash, undefined);
+  assert.ok(expRes.data.datos.consentimientosLegales.length >= 2);
+
+  // 6.7 Derecho R (Rectificacion perfil personal + proteccion de cuenta demo)
+  const rectRes = await apiFetch('/api/legal/my-data/rectify', {
+    method: 'PATCH',
+    token: camilaToken,
+    body: { nombre: 'Camila Legal Rectificada', profesion: 'Escribana' }
+  });
+  assert.equal(rectRes.status, 200);
+  assert.ok(rectRes.data.codigoTramite.startsWith('ARCO-REC-'));
+  assert.equal(rectRes.data.user.nombre, 'Camila Legal Rectificada');
+  assert.equal(rectRes.data.user.profesion, 'Escribana');
+
+  const demoMartin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { codigoExterno: 'alumno_martin' }
+  });
+  const demoRectBlocked = await apiFetch('/api/legal/my-data/rectify', {
+    method: 'PATCH',
+    token: demoMartin.data.token,
+    body: { nombre: 'Hack Demo' }
+  });
+  assert.equal(demoRectBlocked.status, 403);
+
+  const demoDeleteBlocked = await apiFetch('/api/legal/my-account', {
+    method: 'DELETE',
+    token: demoMartin.data.token,
+    body: { confirmacion: 'ELIMINAR MI CUENTA' }
+  });
+  assert.equal(demoDeleteBlocked.status, 403);
+
+  // 6.8 Derecho C (Cancelacion / Supresion fisica irreversible en cascada + anonimizacion)
+  const delRes = await apiFetch('/api/legal/my-account', {
+    method: 'DELETE',
+    token: camilaToken,
+    body: { confirmacion: 'ELIMINAR MI CUENTA' }
+  });
+  assert.equal(delRes.status, 200);
+  assert.equal(delRes.data.eliminado, true);
+  assert.ok(delRes.data.codigoTramite.startsWith('ARCO-DEL-'));
+
+  const userAfterDelete = await db.query(`SELECT id FROM usuarios WHERE id = $1`, [camilaId]);
+  assert.equal(userAfterDelete.rows.length, 0);
+
+  const consentsAfterDelete = await db.query(`SELECT id FROM consentimientos_legales WHERE usuario_id = $1`, [camilaId]);
+  assert.equal(consentsAfterDelete.rows.length, 0);
+
+  const delReceipt = await db.query(
+    `SELECT usuario_id, email_contacto, nombre_solicitante, estado FROM solicitudes_arco_arrepentimiento WHERE codigo_tramite = $1`,
+    [delRes.data.codigoTramite]
+  );
+  assert.equal(delReceipt.rows.length, 1);
+  assert.equal(delReceipt.rows[0].usuario_id, null);
+  assert.equal(delReceipt.rows[0].email_contacto, null);
+  assert.equal(delReceipt.rows[0].nombre_solicitante, null);
+  assert.equal(delReceipt.rows[0].estado, 'completada');
 });

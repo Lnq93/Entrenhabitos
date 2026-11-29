@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { AppError } from '../utils/errors.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { signToken } from '../middleware/auth.js';
+import { recordRegistrationConsent } from './legalService.js';
 
 function sanitizeUser(row) {
   if (!row) return null;
@@ -81,7 +82,28 @@ export async function loginWithCredentials(db, { email, password }) {
   return { token, user: sanitizeUser(user) };
 }
 
-export async function registerStudent(db, { nombre, email, password, edad = null, profesion = null }) {
+export async function registerStudent(
+  db,
+  {
+    nombre,
+    email,
+    password,
+    edad = null,
+    profesion = null,
+    aceptoTerminos = false,
+    aceptoDatosSensibles = false,
+    aceptoComunicaciones = true
+  },
+  clientMeta = {}
+) {
+  if (aceptoTerminos !== true || aceptoDatosSensibles !== true) {
+    throw new AppError(
+      400,
+      'LEGAL_CONSENT_REQUIRED',
+      'Debes aceptar expresamente los Términos y otorgar consentimiento para Datos Sensibles y Transferencia Cloud (Ley 25.326).'
+    );
+  }
+
   const normalizedEmail = String(email).trim().toLowerCase();
   const cleanName = String(nombre).trim();
 
@@ -119,6 +141,15 @@ export async function registerStudent(db, { nombre, email, password, edad = null
          'Perfil nuevo listo para completar el Diagnostico Inicial.', 3, 'verde', 0.00, 0.00, 0.00, 0, FALSE)`,
       [user.id]
     );
+
+    await recordRegistrationConsent(tx, user.id, {
+      aceptoTerminos,
+      aceptoDatosSensibles,
+      aceptoTransferenciaIntl: aceptoDatosSensibles,
+      aceptoComunicaciones,
+      ipOrigen: clientMeta.ipOrigen || null,
+      userAgent: clientMeta.userAgent || null
+    });
 
     return user;
   });

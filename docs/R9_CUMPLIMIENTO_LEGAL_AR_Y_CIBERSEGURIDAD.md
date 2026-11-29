@@ -103,3 +103,22 @@ Cuando autorices pasar a código e implementar el hardening, ejecutaremos una su
 4. **JWT Tampering & Alg `none`:** Enviar token alterado en payload, expirado, o firmado con `"alg": "none"` → siempre `401 UNAUTHORIZED`.
 5. **Fuerza Bruta / Credential Stuffing:** Enviar >12 logins inválidos seguidos → debe disparar `429 TOO MANY REQUESTS` y registrar evento en auditoría para el módulo `ADMIN`.
 6. **Payload Bomb / DoS de JSON:** Enviar JSON > limite permitido → debe rechazar con `413 Payload Too Large` sin colgar el servidor.
+
+---
+
+## 6. Estado de Implementación Verificada — Proceso 1 (Centro de Confianza Legal AR, FAQ y Derechos ARCO)
+
+Completado el **28/11/2026**:
+
+1. **Esquema SQL (`backend/sql/003_legal_compliance_arco.sql`) aplicado en PostgreSQL (Supabase Cloud) y PGlite:**
+   - Tablas `consentimientos_legales` y `solicitudes_arco_arrepentimiento` ambas con **Row Level Security (`ENABLE ROW LEVEL SECURITY`)** e índices analíticos.
+2. **Módulos Backend (`backend/src/data/legalContent.js`, `backend/src/services/legalService.js`, `backend/src/routes/legal.routes.js`):**
+   - `GET /api/legal/documents`: Política de Privacidad B2C, Anexo B2B para Gimnasios/Empresas (Art. 25), Términos y Deslinde Médico, Leyenda AAIP y 10 Preguntas Frecuentes (FAQ).
+   - `POST /api/auth/register` (`auth.routes.js` + `authService.js`): validación estricta Zod + servicio que rechaza con HTTP `400` cualquier alta sin ambos checkboxes obligatorios (`aceptoTerminos` y `aceptoDatosSensibles`), registrando fecha UTC, versión (`1.0.0-AR`), IP y User-Agent en `consentimientos_legales`.
+   - `POST /api/legal/arrepentimiento`: endpoint público sin login (Res. 424/2020) con emisión inmediata de `codigoTramite`.
+   - Endpoints ARCO autenticados: `GET /api/legal/my-privacy`, `PATCH /api/legal/my-privacy/preferences` (**Oposición**), `GET /api/legal/my-data/export` (**Acceso JSON sin `password_hash`**), `PATCH /api/legal/my-data/rectify` (**Rectificación**) y `DELETE /api/legal/my-account` (**Cancelación / Supresión en cascada** con anonimización de correo y nombre en constancias históricas y protección `403 DEMO_ACCOUNT_PROTECTED` para cuentas demo compartidas).
+3. **Frontend (`frontend/src/components/TrustCenterModal.jsx` + integración en `LoginView`, `App.jsx`, `StudentShell` y `CoachShell`):**
+   - Modal completo con 5 pestañas (**Privacidad B2C/B2B**, **Términos y Deslinde**, **Preguntas Frecuentes con buscador + consulta**, **Mis Derechos ARCO en vivo** y **Botón de Arrepentimiento**).
+   - Acceso directo por URL pública (`/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento`), footer legal en pantalla de acceso, checkboxes sin pre-tildar en registro y acceso desde el botón de escudo en Alumno y Coach.
+4. **Suites Verificadas:** `api.e2e.test.mjs` (`6/6 PASS` incluyendo Test 6 legal completo), `supabase.integration.test.mjs` (`4/4 PASS` en vivo contra Supabase Cloud), `serverless.test.mjs` (`1/1 PASS`), `tests/e2e_verification.mjs` (`43/43 PASS`) y `vite build` (`2189` módulos).
+

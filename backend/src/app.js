@@ -6,6 +6,7 @@ import { createAuthRouter } from './routes/auth.routes.js';
 import { createCatalogsRouter } from './routes/catalogs.routes.js';
 import { createStudentsRouter } from './routes/students.routes.js';
 import { createCoachRouter } from './routes/coach.routes.js';
+import { createLegalRouter } from './routes/legal.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp({ db }) {
@@ -58,6 +59,7 @@ export function createApp({ db }) {
   app.use('/api/catalogs', createCatalogsRouter(db));
   app.use('/api/students', createStudentsRouter(db));
   app.use('/api/coach', createCoachRouter(db));
+  app.use('/api/legal', createLegalRouter(db));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({

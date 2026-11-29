@@ -8,6 +8,7 @@
   3. **Capa de Gestión y Gobernanza (R3)**: WBS de 4 niveles, Roadmap en 3 fases, Matriz de 8 riesgos críticos con mitigaciones, Sistema integral de KPIs en 3 capas.
   4. **Capa de Software / Prototipo Interactivo (R4)**: Frontend Zero-Build Vanilla ES6+ reactivo, interfaz "Athletic Precision" (Slate oscuro, Lima, Ámbar, Coral), sincronización bidireccional inmediata Alumno/Coach vía LocalStorage reactivo (`CustomEvent` + `storage` listener), 4 perfiles arquetípicos demo.
   5. **Capa de Verificación Automatizada (E2E & Tiers 1-5)**: Suite de pruebas programáticas nativas en Node 24 (`node:test` y `node:assert`) sin dependencias npm, ejecutable con `node tests/e2e_verification.mjs`.
+  6. **Capa Productiva Full-Stack + Cumplimiento Legal AR (Fases 1-3 & R8/R9)**: API Node.js/Express + PostgreSQL (Supabase Cloud `14` tablas con RLS, incluyendo `003_legal_compliance_arco.sql`), Web App PWA React+Vite+Tailwind desplegada en `https://entrenhabitos-app.netlify.app` (`netlify/functions/api.mjs`) y Centro de Confianza ARCO / Ley 25.326 / Ley 24.240.
 
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |
@@ -40,6 +41,9 @@
 | M4 | R4: Prototipo Web Interactivo | Prototipo web navegable Alumno + Coach (`index.html`, `css/`, `js/`), datos demo y store reactivo | M1, M2 | COMPLETED |
 | M5 | README.md y Matriz de Trazabilidad | Índice general y matriz cruzada exhaustiva en `README.md` | M1, M2, M3, M4 | COMPLETED |
 | M6 | Suite de Pruebas E2E y Verificación Final | Arnés de test automatizado (`tests/e2e_verification.mjs`), `TEST_READY.md`, auditoría forense | M4, M5 | COMPLETED |
+| M7 | Backend Supabase Cloud + Web App React PWA (R8) | `backend/` Express+PostgreSQL (`12` tablas RLS), `frontend/` PWA responsive y suite `supabase.integration.test.mjs` | M6 | COMPLETED |
+| M8 | Despliegue Público Netlify + Rotación Claves | Sitio público `https://entrenhabitos-app.netlify.app`, Function `api.mjs`, guarda `import.meta.url` y staging limpio | M7 | COMPLETED |
+| M9 | Proceso 1 Legal AR + Centro de Confianza ARCO (R9) | Migración `003`, `/api/legal/*`, consentimientos obligatorios, `TrustCenterModal.jsx` (FAQ/ARCO/Arrepentimiento) y adaptación móvil | M8 | COMPLETED |
 
 ## Interface Contracts
 ### AppState ↔ UI Views (Alumno / Coach)
@@ -57,22 +61,13 @@
 ## Code Layout
 ```
 c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
-├── docs\
-│   ├── R1_DISENO_CONDUCTUAL_E_INNOVACION.md
-│   ├── R2_SRS_REQUERIMIENTOS_Y_MODELADO.md
-│   └── R3_DIRECCION_DE_PROYECTO_Y_ROADMAP.md
-├── css\
-│   └── styles.css
-├── js\
-│   ├── app.js
-│   ├── store.js
-│   ├── rules_engine.js
-│   └── demo_data.js
-├── tests\
-│   └── e2e_verification.mjs
-├── index.html
+├── backend\                  # Express REST API, PostgreSQL/Supabase SQL (001, 002, 003), legal/ARCO y tests
+├── frontend\                 # React + Vite + Tailwind PWA + TrustCenterModal (Privacidad/FAQ/ARCO)
+├── netlify\functions\api.mjs # Adaptador serverless Netlify Functions
+├── docs\                     # R1-R9, R9_TEXTOS_LEGALES_LISTOS.md y BITACORA_DESARROLLO.md
+├── css\, js\, index.html     # Prototipo Zero-Build R4 (intacto)
+├── tests\e2e_verification.mjs
+├── netlify.toml
 ├── README.md
-├── TEST_INFRA.md
-├── TEST_READY.md
 └── PROJECT.md
 ```

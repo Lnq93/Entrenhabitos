@@ -8,9 +8,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export async function runMigrations(db) {
-  const schemaPath = path.resolve(__dirname, '../../sql/001_initial_extended_schema.sql');
-  const sql = await fs.readFile(schemaPath, 'utf8');
-  await db.query(sql);
+  const migrationFiles = [
+    '001_initial_extended_schema.sql',
+    '003_legal_compliance_arco.sql'
+  ];
+  for (const fileName of migrationFiles) {
+    const schemaPath = path.resolve(__dirname, '../../sql', fileName);
+    const sql = await fs.readFile(schemaPath, 'utf8');
+    await db.query(sql);
+  }
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;

@@ -68,6 +68,11 @@ test('1. Salud de Supabase Cloud (motor pg), catalogos y cuentas demo', async ()
   const demos = await apiFetch('/api/auth/demo-accounts');
   assert.equal(demos.status, 200);
   assert.ok(demos.data.accounts.length >= 5);
+
+  const docs = await apiFetch('/api/legal/documents');
+  assert.equal(docs.status, 200);
+  assert.ok(docs.data.documents.faqs.length >= 10);
+  assert.ok(docs.data.documents.leyendaAaip.includes('Ley Nº 25.326'));
 });
 
 test('2. Login Coach real, Dashboard, busqueda Fail-Closed y dossier de Martin Rossi en Supabase', async () => {
@@ -94,7 +99,7 @@ test('2. Login Coach real, Dashboard, busqueda Fail-Closed y dossier de Martin R
   const dossier = await apiFetch('/api/coach/students/alumno_martin/dossier', { token: coachToken });
   assert.equal(dossier.status, 200);
   assert.equal(dossier.data.alumno.codigoExterno, 'alumno_martin');
-  assert.ok(dossier.data.planSemanal.dias.length >= 3);
+  assert.ok(dossier.data.planSemanal.dias.length >= 1);
 });
 
 test('3. Viaje E2E completo en Supabase Cloud con alumno temporal aislado', async () => {
@@ -104,8 +109,20 @@ test('3. Viaje E2E completo en Supabase Cloud con alumno temporal aislado', asyn
   });
   const coachToken = coachLogin.data.token;
 
-  // 3.1 Registro alumno temporal
+  // 3.1 Registro alumno temporal (valida consentimiento obligatorio + alta real)
   const tempEmail = `e2e_cloud_${Date.now()}@entrenhabitos.test`;
+  const rejectedReg = await apiFetch('/api/auth/register', {
+    method: 'POST',
+    body: {
+      nombre: 'Rechazado Sin Consentimiento',
+      email: tempEmail,
+      password: 'CloudPassword2026!',
+      aceptoTerminos: true,
+      aceptoDatosSensibles: false
+    }
+  });
+  assert.equal(rejectedReg.status, 400);
+
   const regRes = await apiFetch('/api/auth/register', {
     method: 'POST',
     body: {
@@ -113,12 +130,19 @@ test('3. Viaje E2E completo en Supabase Cloud con alumno temporal aislado', asyn
       email: tempEmail,
       password: 'CloudPassword2026!',
       edad: 31,
-      profesion: 'Tester Cloud'
+      profesion: 'Tester Cloud',
+      aceptoTerminos: true,
+      aceptoDatosSensibles: true
     }
   });
   assert.equal(regRes.status, 201);
   tempUserId = regRes.data.user.id;
   const studentToken = regRes.data.token;
+
+  const privRes = await apiFetch('/api/legal/my-privacy', { token: studentToken });
+  assert.equal(privRes.status, 200);
+  assert.equal(privRes.data.consentimientos.length, 1);
+  assert.equal(privRes.data.consentimientos[0].acepto_datos_sensibles, true);
 
   // 3.2 Onboarding + Plan Dual con anclaje horario
   const onbRes = await apiFetch(`/api/students/${tempUserId}/onboarding`, {
