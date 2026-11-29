@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, ArrowRightLeft, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { AvatarDisplay } from './AvatarDisplay.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
 
 export function DemoSwitcherModal({ open, onClose }) {
@@ -73,7 +74,12 @@ export function DemoSwitcherModal({ open, onClose }) {
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-2xl shrink-0">{acc.avatar || '👤'}</span>
+                  <AvatarDisplay
+                    avatarUrl={acc.avatarUrl}
+                    avatar={acc.avatar}
+                    nombre={acc.nombre}
+                    size="md"
+                  />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-semibold text-sm text-slate-100">{acc.nombre}</span>

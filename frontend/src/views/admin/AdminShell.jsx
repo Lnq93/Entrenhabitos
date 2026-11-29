@@ -12,23 +12,36 @@ import {
   CheckCircle2,
   AlertTriangle,
   Sparkles,
-  Users
+  Users,
+  BarChart3,
+  Download,
+  ShieldOff,
+  Mail,
+  Bell
 } from 'lucide-react';
 import {
+  assignAdminUserCoach,
   changeAdminPassword,
+  downloadAdminReport,
+  getAdminExecutiveReport,
   getAdminLegalAudit,
   getAdminSecurityLogs,
   getAdminTelemetry,
+  getAdminUsers,
+  revokeAdminUserSessions,
   setStoredToken,
-  updateAdminLegalRequest
+  updateAdminLegalRequest,
+  updateAdminUserStatus
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { DashboardSkeleton } from '../../components/Skeleton.jsx';
 
 const TABS = [
   { id: 'telemetria', label: 'Telemetría', icon: Activity },
+  { id: 'reportes', label: 'Reportes', icon: BarChart3 },
   { id: 'logs', label: 'Seguridad', icon: ShieldAlert },
-  { id: 'legal', label: 'Auditoría ARCO', icon: Scale },
-  { id: 'clave', label: 'Acceso Admin', icon: KeyRound }
+  { id: 'legal', label: 'ARCO', icon: Scale },
+  { id: 'clave', label: 'Cuenta', icon: KeyRound }
 ];
 
 function formatDateTime(iso) {
@@ -53,10 +66,14 @@ export function AdminShell({
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('telemetria');
   const [telemetry, setTelemetry] = useState(null);
+  const [execReport, setExecReport] = useState(null);
+  const [adminUsers, setAdminUsers] = useState([]);
   const [logs, setLogs] = useState([]);
   const [legalAudit, setLegalAudit] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [execBusyId, setExecBusyId] = useState(null);
+  const [execNotice, setExecNotice] = useState('');
 
   // Filtros de logs
   const [statusFilter, setStatusFilter] = useState('');
@@ -76,9 +93,16 @@ export function AdminShell({
   const loadTelemetryAndLegal = useCallback(async () => {
     setError('');
     try {
-      const [telRes, auditRes] = await Promise.all([getAdminTelemetry(), getAdminLegalAudit(50)]);
+      const [telRes, auditRes, execRes, usersRes] = await Promise.all([
+        getAdminTelemetry(),
+        getAdminLegalAudit(50),
+        getAdminExecutiveReport(),
+        getAdminUsers()
+      ]);
       setTelemetry(telRes);
       setLegalAudit(auditRes);
+      setExecReport(execRes);
+      setAdminUsers(usersRes.users || []);
     } catch (err) {
       setError(err.message || 'No se pudo cargar la Torre de Control ADMIN');
     } finally {
@@ -158,6 +182,69 @@ export function AdminShell({
       await loadLogs();
     } catch (err) {
       setPwdStatus({ busy: false, type: 'error', message: err.message || 'No se pudo cambiar la contraseña' });
+    }
+  };
+
+  const handleRevokeUserSessions = async (userId) => {
+    setExecBusyId(userId);
+    setExecNotice('');
+    try {
+      const res = await revokeAdminUserSessions(userId);
+      setExecNotice(`Sesiones revocadas para usuario #${userId} (token v${res.tokenVersion}).`);
+      await Promise.all([loadTelemetryAndLegal(), loadLogs()]);
+    } catch (err) {
+      setExecNotice(err.message || 'No se pudieron revocar sesiones.');
+    } finally {
+      setExecBusyId(null);
+    }
+  };
+
+  const handleAssignCoach = async (userId, rawCoachId) => {
+    setExecBusyId(userId);
+    setExecNotice('');
+    try {
+      await assignAdminUserCoach(userId, rawCoachId ? Number(rawCoachId) : null);
+      setExecNotice(`Coach actualizado para alumno #${userId}.`);
+      await Promise.all([loadTelemetryAndLegal(), loadLogs()]);
+    } catch (err) {
+      setExecNotice(err.message || 'No se pudo reasignar el coach.');
+    } finally {
+      setExecBusyId(null);
+    }
+  };
+
+  const handleToggleUserStatus = async (userId, nextActive) => {
+    setExecBusyId(userId);
+    setExecNotice('');
+    try {
+      await updateAdminUserStatus(userId, nextActive);
+      setExecNotice(`Usuario #${userId} ${nextActive ? 'reactivado' : 'suspendido'}.`);
+      await Promise.all([loadTelemetryAndLegal(), loadLogs()]);
+    } catch (err) {
+      setExecNotice(err.message || 'No se pudo cambiar el estado del usuario.');
+    } finally {
+      setExecBusyId(null);
+    }
+  };
+
+  const handleExportReport = async (format) => {
+    setExecNotice('');
+    try {
+      const { text, filename } = await downloadAdminReport(format);
+      const blob = new Blob([text], {
+        type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8'
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      setExecNotice(`Reporte ${format.toUpperCase()} anonimizado descargado.`);
+    } catch (err) {
+      setExecNotice(err.message || 'Error descargando reporte.');
     }
   };
 
@@ -290,7 +377,7 @@ export function AdminShell({
             </div>
           </div>
 
-          <nav className="md:hidden grid grid-cols-4 border-t border-slate-800/80 bg-slate-950/90">
+          <nav className="md:hidden grid grid-cols-5 border-t border-slate-800/80 bg-slate-950/90">
             {TABS.map((t) => {
               const Icon = t.icon;
               const active = tab === t.id;
@@ -318,9 +405,7 @@ export function AdminShell({
 
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto space-y-5">
           {loading ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
-              Cargando telemetría de seguridad...
-            </div>
+            <DashboardSkeleton />
           ) : error ? (
             <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200">
               {error}
@@ -428,6 +513,234 @@ export function AdminShell({
                         <RefreshCw className="h-3.5 w-3.5" /> Buscar actualizaciones ahora
                       </button>
                       {updateCheckMsg && <p className="text-xs text-cyan-200">{updateCheckMsg}</p>}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 1B: REPORTES EJECUTIVOS, ANOMALIAS Y GESTION MULTI-COACH */}
+              {tab === 'reportes' && execReport && (
+                <div className="space-y-5 animate-fade-up">
+                  {execNotice && (
+                    <div className="rounded-xl border border-lime-500/40 bg-lime-500/10 px-4 py-2.5 text-xs text-lime-200 flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" /> {execNotice}
+                    </div>
+                  )}
+
+                  {/* Anomalias en tiempo real + Exportacion */}
+                  <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-sm font-extrabold text-white">Alertas y Postura en Vivo</h2>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleExportReport('csv')}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-lime-400"
+                        >
+                          <Download className="h-3.5 w-3.5 text-lime-400" /> CSV Anonimizado
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExportReport('json')}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-cyan-400"
+                        >
+                          <Download className="h-3.5 w-3.5 text-cyan-400" /> JSON Anonimizado
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                      {execReport.anomalias.map((a, idx) => (
+                        <div
+                          key={idx}
+                          className={`rounded-xl border p-3 flex items-start gap-2 ${
+                            a.nivel === 'critical'
+                              ? 'border-red-500/40 bg-red-500/10 text-red-200'
+                              : a.nivel === 'warn'
+                                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                                : 'border-lime-500/35 bg-lime-500/10 text-lime-200'
+                          }`}
+                        >
+                          {a.nivel === 'ok' ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                          ) : (
+                            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                          )}
+                          <div>
+                            <div className="font-bold">{a.codigo}</div>
+                            <p className="opacity-90">{a.mensaje}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* KPIs ejecutivos globales + Estado servicios externos */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                      <span className="text-[11px] text-slate-400">Adherencia Global</span>
+                      <p className="text-xl font-black text-lime-400 mt-1">
+                        {execReport.adherenciaGlobal.adherenciaMedia}%
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        TSVM {execReport.adherenciaGlobal.tsvmMedio}% · MTTR {execReport.adherenciaGlobal.mttrMedio}d
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                      <span className="text-[11px] text-slate-400">Check-ins 7d / 30d</span>
+                      <p className="text-xl font-black text-cyan-400 mt-1">
+                        {execReport.adherenciaGlobal.checkins7d} / {execReport.adherenciaGlobal.checkins30d}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Ideales {execReport.adherenciaGlobal.ideales30d} · Mínimas {execReport.adherenciaGlobal.minimas30d}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Correo Cron / Auth</span>
+                        <Mail className="h-3.5 w-3.5 text-cyan-400" />
+                      </div>
+                      <p className="text-sm font-extrabold text-white mt-2">
+                        {execReport.serviciosExternos.email.enabled
+                          ? `Activo (${execReport.serviciosExternos.email.provider})`
+                          : 'Pendiente de clave'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Demo: {execReport.serviciosExternos.demoModeEnabled ? 'ON' : 'OFF'}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Web Push VAPID</span>
+                        <Bell className="h-3.5 w-3.5 text-amber-400" />
+                      </div>
+                      <p className="text-sm font-extrabold text-white mt-2">
+                        {execReport.serviciosExternos.vapid.enabled ? 'Llaves activas' : 'Sin llaves VAPID'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Coaches: {execReport.coaches.length}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Barreras globales + Semaforo SLA legal */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                        Distribución de Barreras
+                      </h3>
+                      {execReport.barreras.length === 0 ? (
+                        <p className="text-xs text-slate-400">Sin barreras registradas.</p>
+                      ) : (
+                        execReport.barreras.map((b) => (
+                          <div key={b.id} className="space-y-1 text-xs">
+                            <div className="flex justify-between">
+                              <span className="text-slate-200">{b.icono} {b.nombre}</span>
+                              <span className="text-slate-400 font-bold">{b.cantidad} ({b.porcentaje}%)</span>
+                            </div>
+                            <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                              <div className="h-full bg-amber-400" style={{ width: `${b.porcentaje}%` }} />
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                        Semáforo SLA Legal ({execReport.plazosLegales.length} pendientes)
+                      </h3>
+                      {execReport.plazosLegales.length === 0 ? (
+                        <p className="text-xs text-lime-300">Sin trámites legales pendientes de cierre.</p>
+                      ) : (
+                        execReport.plazosLegales.map((p) => (
+                          <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs">
+                            <div>
+                              <span className="font-mono font-bold text-white">{p.codigoTramite}</span>
+                              <span className="ml-2 text-slate-400">{p.tipo}</span>
+                            </div>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                p.semaforo === 'rojo'
+                                  ? 'bg-red-500/20 text-red-300'
+                                  : p.semaforo === 'amarillo'
+                                    ? 'bg-amber-500/20 text-amber-300'
+                                    : 'bg-lime-500/20 text-lime-300'
+                              }`}
+                            >
+                              {p.horasRestantes > 0 ? `${p.horasRestantes}h rest.` : 'Vencido'}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Gestion usuarios, multi-coach y revocacion de sesiones */}
+                  <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                      Gestión de Usuarios, Coaches y Sesiones ({adminUsers.length})
+                    </h3>
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                      {adminUsers.map((u) => (
+                        <div
+                          key={u.id}
+                          className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-white">{u.nombre}</span>
+                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
+                                {u.rol}
+                              </span>
+                              <span className="text-[10px] font-mono text-slate-400">tv={u.tokenVersion}</span>
+                              {!u.activo && (
+                                <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-bold text-red-300">
+                                  SUSPENDIDO
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400 truncate">{u.email}</p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {u.rol === 'ALUMNO' && (
+                              <select
+                                aria-label={`Coach para ${u.nombre}`}
+                                disabled={execBusyId === u.id}
+                                value={u.coachAsignadoId || ''}
+                                onChange={(e) => handleAssignCoach(u.id, e.target.value)}
+                                className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200"
+                              >
+                                <option value="">Sin coach</option>
+                                {execReport.coaches.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <button
+                              type="button"
+                              disabled={execBusyId === u.id}
+                              onClick={() => handleRevokeUserSessions(u.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20"
+                            >
+                              <ShieldOff className="h-3 w-3" /> Revocar sesiones
+                            </button>
+                            {u.id !== user?.id && (
+                              <button
+                                type="button"
+                                disabled={execBusyId === u.id}
+                                onClick={() => handleToggleUserStatus(u.id, !u.activo)}
+                                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-red-400"
+                              >
+                                {u.activo ? 'Suspender' : 'Reactivar'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>

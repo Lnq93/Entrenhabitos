@@ -367,8 +367,8 @@
       { code: 'RF-18', title: 'Notas Clínicas y Acuerdos 1-a-1', ui: 'CoachScriptView + CoachInterviewsView', api: 'entrevistas_1a1.acuerdo_sesion', status: 'partial', label: '85% (nota privada separada futura)' },
       { code: 'RNF-01', title: 'Usabilidad <45s y <=3 toques', ui: 'HoyView botones directos + CheckInView', api: 'tiempo_registro_seg', status: 'ok', label: 'Cumplido' },
       { code: 'RNF-02', title: 'Latencia Motor <=200ms', ui: 'js/rules_engine.js en memoria', api: '43 tests en ~55ms · dbLatencyMs en ADMIN', status: 'ok', label: 'Cumplido' },
-      { code: 'RNF-03', title: 'Resiliencia Offline-First', ui: 'Prototipo LocalStorage + PWA App Shell sw.js', api: 'Mutaciones Cloud online (cola IndexedDB futura)', status: 'partial', label: 'Parcial en Beta Cloud' },
-      { code: 'RNF-04', title: 'Privacidad, Confidencialidad y RBAC', ui: 'RBAC + TrustCenterModal + AdminShell', api: 'JWT + scrypt + 15/15 tablas RLS + ARCO', status: 'ok', label: 'Cumplido (Superado)' },
+      { code: 'RNF-03', title: 'Resiliencia Offline-First', ui: 'App Shell sw.js + Cola offline IndexedDB', api: 'offlineQueue.js + sincronización online automática', status: 'ok', label: 'Cumplido (v2.5.0)' },
+      { code: 'RNF-04', title: 'Privacidad, Confidencialidad y RBAC', ui: 'RBAC + TrustCenterModal + AdminShell', api: 'JWT + scrypt + 19/19 tablas RLS + WebAuthn + ARCO', status: 'ok', label: 'Cumplido (Superado)' },
       { code: 'RNF-05', title: 'Responsivo 320px-4K y Claro Visual', ui: 'Tailwind + Tabs superiores móviles', api: 'Sin desbordes ni colisión con badge Netlify', status: 'ok', label: 'Cumplido' },
       { code: 'RNF-06', title: 'Arquitectura Modular SaaS Multi-Tenant', ui: 'Capas React / API / RulesEngine / SQL', api: 'coach_asignado_id + pg/PGlite dual', status: 'ok', label: 'Cumplido' }
     ];
@@ -382,8 +382,12 @@
       { tag: 'Infraestructura Cloud', title: 'Deploy 100% Serverless Netlify + Supabase', body: 'Corre 24/7 en HTTPS sin dejar tu PC encendida ni compilar APKs, instalable como PWA.' },
       { tag: 'UX Celular', title: 'Navegación Móvil en Header Superior', body: 'Evita que la píldora flotante «Powered by Netlify» del plan gratuito tape pestañas o botones en teléfonos.' },
       { tag: 'Legal Argentina', title: 'Centro de Confianza, FAQ y ARCO', body: 'Cumplimiento Ley 25.326 (AAIP B2C/B2B) y Ley 24.240 (Arrepentimiento sin login), descarga JSON y supresión en cascada.' },
-      { tag: 'Gobernanza', title: 'Torre de Control Privada ADMIN', body: 'Consola oculta para el administrador con latencia, verificación RLS 15/15, logs 401/403/5xx y bandeja de trámites ARCO.' },
-      { tag: 'Ciclo de Vida PWA', title: 'Aviso de Actualización («Instalar ahora / Luego»)', body: 'Detecta nuevos builds vía sw.js y version.json sin recargar de sorpresa y respetando la sesión del usuario.' }
+      { tag: 'Gobernanza', title: 'Torre de Control Privada ADMIN + Reportes', body: 'Consola oculta con latencia, RLS 19/19, anomalías 24h, semáforo SLA legal, multi-coach, CSV/JSON anonimizado y cron diario Netlify.' },
+      { tag: 'Ciclo de Vida PWA', title: 'Aviso de Actualización («Actualizar / Después»)', body: 'Detecta nuevos builds vía sw.js y version.json (v2.5.0) sin recargar de sorpresa y respetando la sesión del usuario.' },
+      { tag: 'Personalización Inclusiva', title: '20 Avatares Inclusivos + Foto WebP', body: '12 retratos diversos (pieles, hiyab, lentes, silla de ruedas) + 8 íconos divertidos + carga de foto comprimida WebP.' },
+      { tag: 'Fluidez & Comodidad', title: 'Modo Claro/Oscuro + Animaciones CSS GPU', body: 'Interfaz breve sin jerga, esqueletos de carga, transiciones suaves GPU y respeto de prefers-reduced-motion.' },
+      { tag: 'Agenda & Rescate', title: 'Citas .ics/Google, Timer Mínima y Comodín 1-Toque', body: 'Descarga universal de citas 1-a-1, cronómetro con pantalla despierta, traslado al día comodín y cola offline IndexedDB.' },
+      { tag: 'Seguridad Moderna', title: 'Passkeys (Huella/Face ID) + Web Push VAPID', body: 'Acceso biométrico WebAuthn, gestión de dispositivos, cierre remoto de sesiones y recuperación de clave SHA-256.' }
     ];
 
     function renderInspector(key) {

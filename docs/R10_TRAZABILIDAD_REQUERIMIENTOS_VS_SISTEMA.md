@@ -1,8 +1,8 @@
 # R10 — Trazabilidad Completa: Requerimientos del Cliente vs. Sistema Real + Guía Visual
 
 **Proyecto:** Entrenhábitos — Ecosistema de Adherencia y Seguimiento 1-a-1  
-**Versión de Sistema Documentada:** `v2.4.0` (Web App React PWA + API Express Serverless + PostgreSQL Supabase Cloud `15` tablas RLS)  
-**Fecha de Auditoría:** 28/11/2026 (GMT-3)  
+**Versión de Sistema Documentada:** `v2.5.0` (Web App React PWA + API Express Serverless + PostgreSQL Supabase Cloud `19` tablas RLS)  
+**Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`)  
 **Complemento Interactivo (abrir en navegador):** [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html)
 
 ---
@@ -81,7 +81,7 @@ Esta tabla cruza lo que pidió el **Lic. Mariano David Cáceres (`@entrenhabitos
 | **4** | **Comprobar si la intervención ayudó** (*Bucle de aprendizaje*) | Tarjeta de feedback directo en **`CheckInView`** (`👍 Sí ayudó`, `🤔 A medias`, `👎 No ayudó`) → `POST /api/students/:id/interventions/:appliedId/feedback` → ajusta pesos bayesianos $W_{u,b,i}$ en `pesos_intervenciones_usuario` e `intervenciones_aplicadas`. | **Cumplido 100%** |
 | **5** | **Entrevista personalizada 1-a-1 con diagnóstico y datos** (*Entregables IG: Organización del tiempo + Soporte*) | **`ProgressView`** (alumno solicita turno 1-a-1) + **`CoachDashboardView`** (semáforo Verde/Amarillo/Rojo) + **`CoachDossierView`** (Ficha 360°) + **`CoachScriptView`** (Guion automático de *Talking Points* + Acuerdo quincenal fijado) + **`CoachInterviewsView`** (confirmar, completar y reabrir turnos) → `entrevistas_1a1` y `prescripciones_coach`. | **Cumplido 100% + Anclajes** |
 
-> **Nota 1 (Brechas conscientes para Fase Futura ya mapeadas en `R5`/`R7`):** A propósito de mantener el registro diario debajo de **45 segundos (`RNF-01`)**, en esta etapa la app no incluye todavía: *(a)* tracking serie-por-serie de kilos levantados/RIR ni reproductor de videos/cápsulas de 45s embebidas de cada ejercicio, ni *(b)* sincronización externa directa con Google Calendar. Todo ello quedó documentado como evolución natural post-validación en campo con el cliente.
+> **Nota 1 (Estado actualizado en `v2.5.0` — 29/11/2026 02:05 `GMT-3`):** Para preservar check-ins debajo de **45 segundos (`RNF-01`)**, la app omite deliberadamente carga pesada serie-por-serie de kilos/RIR o videos embebidos. Sin embargo, la sincronización de sesiones 1-a-1 con calendario (descarga universal **`.ics` RFC 5545 + Google Calendar** en `calendarExport.js`), el temporizador de Versión Mínima y la cola offline `IndexedDB` ya quedaron integrados en `v2.5.0`.
 
 ---
 
@@ -116,8 +116,8 @@ Esta tabla cruza lo que pidió el **Lic. Mariano David Cáceres (`@entrenhabitos
 | :-: | :--- | :--- | :--- |
 | **`RNF-01`** | Check-in `< 45s` y `≤ 3` clics | Botones directos en `HoyView.jsx` + formulario 1 pantalla en `CheckInView.jsx` + medición real `tiempoRegistroSeg`. | **Cumplido** |
 | **`RNF-02`** | Latencia de inferencia `≤ 200ms` (local) / `≤ 400ms` (cloud) | `RulesEngine` puro JS en memoria (`43/43` tests en `~55ms` totales); latencia DB en vivo medible desde `AdminShell`. | **Cumplido** |
-| **`RNF-03`** | Resiliencia Offline-First | Activo en el prototipo `js/store.js` (`LocalStorage` + `MemoryStorage`); la web App Shell PWA cachea activos estáticos en `sw.js`, pero las mutaciones de producción requieren conexión contra PostgreSQL Cloud (cola offline `IndexedDB` pendiente para fase móvil nativa). | **Parcial (Beta Cloud)** |
-| **`RNF-04`** | Privacidad, Confidencialidad y RBAC | Contraseñas `scrypt` + JWT firmado, `requireAuth` / `requireStudentAccess` / `requireRole`, RLS activado en las `15` tablas de Supabase (`15/15`), y cumplimiento legal argentino Ley `25.326` + Derechos ARCO. | **Cumplido (superado)** |
+| **`RNF-03`** | Resiliencia Offline-First | Activo en el prototipo `js/store.js` (`LocalStorage` + `MemoryStorage`), App Shell cacheado en `sw.js` y **cola offline `IndexedDB`** (`frontend/src/utils/offlineQueue.js` + `StudentShell.jsx`) que guarda check-ins sin señal y sincroniza al reconectar (`PULL` automático). | **Cumplido (`v2.5.0`)** |
+| **`RNF-04`** | Privacidad, Confidencialidad y RBAC | Contraseñas `scrypt` + JWT `HS256` con `token_version`, `createRequireAuth(db)` / `requireStudentAccess` / `requireRole`, RLS activado en las **19 tablas de Supabase (`19/19`)**, Passkeys WebAuthn, tokens SHA-256 y cumplimiento Ley `25.326` + Derechos ARCO. | **Cumplido (superado)** |
 | **`RNF-05`** | Responsivo (`320px` a `4K`) y Accesible | Tailwind Mobile-First, contraste oscuro *Athletic Precision*, tabs superiores móviles en `StudentShell`/`CoachShell`/`AdminShell` libres de solapamientos. | **Cumplido** |
 | **`RNF-06`** | Arquitectura Modular Multi-Tenant Lista | Desacoplamiento total entre `js/rules_engine.js`, servicios `backend/src/services/*`, rutas REST, capa DB dual (`pg` + `@electric-sql/pglite`) y campo `coach_asignado_id` listo para SaaS multi-coach. | **Cumplido** |
 
@@ -165,5 +165,11 @@ Estas capacidades **no figuraban** en el borrador inicial ni en la tabla `RF-01.
 | **E-06** | **Despliegue Cloud Público 100% Serverless + PWA Instalable** | `netlify.toml`, `netlify/functions/api.mjs`, `manifest.webmanifest` | Funciona en Android, iOS y PC vía HTTPS (`https://entrenhabitos-app.netlify.app`) sin dejar la PC encendida ni compilar APKs manuales. |
 | **E-07** | **Adaptación Móvil Anti-Solapamiento (Tabs Superiores)** | `StudentShell.jsx`, `CoachShell.jsx`, `AdminShell.jsx`, `LoginView.jsx` | Mueve las pestañas del móvil debajo del header superior con aire inferior para que el badge *"Powered by Netlify"* y barras gestuales nunca bloqueen botones. |
 | **E-08** | **Centro de Confianza Legal AR, FAQ y Derechos ARCO en Vivo** | `003_legal_compliance_arco.sql`, `legalService.js`, `TrustCenterModal.jsx` | Cumple preventivamente Ley `25.326` (Datos Sensibles, Transferencia Intl, AAIP, ARCO) y Ley `24.240` (Botón de Arrepentimiento 10 días sin login), incluyendo Política B2B para futuros gimnasios. |
-| **E-09** | **Torre de Control Privada `ADMIN` y Auditoría Determinista** | `004_admin_security_audit.sql`, `auditService.js`, `adminService.js`, `AdminShell.jsx` | Da al dueño del proyecto observabilidad real de salud DB, estado `15/15` RLS, logs `401/403/5xx` y gestión de trámites ARCO completamente aislada de alumnos y coaches demo. |
-| **E-10** | **Aviso Controlado de Actualización PWA («Instalar ahora» / «Luego»)** | `sw.js`, `vite.config.js` (`version.json`), `useAppUpdate.js`, `UpdatePromptBanner.jsx` | Evita recargas bruscas o pantallas desactualizadas en celulares tras cada deploy; el usuario decide cuándo actualizar conservando su sesión. |
+| **E-09** | **Torre de Control Privada `ADMIN` y Reportes Ejecutivos** | `004_admin_security_audit.sql`, `adminService.js`, `AdminShell.jsx`, `daily-audit.mjs` | Observabilidad DB/RLS (`19/19`), logs `401`/`403`/`429`/`5xx`, anomalías en tiempo real, semáforo SLA legal, revocación por usuario, gestión multi-coach, CSV/JSON anonimizado y auditoría diaria programada. |
+| **E-10** | **Aviso Controlado de Actualización PWA (`v2.5.0`)** | `sw.js`, `vite.config.js` (`version.json`), `useAppUpdate.js`, `UpdatePromptBanner.jsx` | Detecta nuevos builds cada 5 min / foco y permite «Actualizar» o «Después» sin perder sesión. |
+| **E-11** | **20 Avatares Inclusivos y Divertidos + Foto WebP** | `data/avatars.js`, `AvatarDisplay.jsx`, `imageCompress.js`, `ProfileModal.jsx` | 12 retratos diversos (pieles, peinados, hiyab, anteojos, silla de ruedas) + 8 mascotas + recorte y compresión WebP `<70 KB` con validación anti-SVG/XSS (`SEC-13`). |
+| **E-12** | **Modo Claro / Oscuro + Micro-Animaciones CSS GPU** | `index.css`, `useTheme.js`, `Skeleton.jsx` | Transiciones suaves (`transform`/`opacity`), respeto a `prefers-reduced-motion` y skeletons sin librerías pesadas. |
+| **E-13** | **Exportación de Citas 1-a-1 (`.ics` + Google Calendar)** | `calendarExport.js`, `ProgressView.jsx`, `CoachInterviewsView.jsx` | Descarga RFC 5545 compatible con Apple/Samsung/Outlook y botón directo a Google Calendar. |
+| **E-14** | **Timer Versión Mínima + Comodín 1-Toque + Cola Offline** | `MinimaTimerModal.jsx`, `offlineQueue.js`, `HoyView.jsx`, `POST /plan/move-to-wildcard` | Cronómetro SVG con WakeLock, traslado inmediato al día comodín y check-ins `IndexedDB` cuando falta señal. |
+| **E-15** | **Acceso Biométrico (Passkeys WebAuthn) + Push VAPID** | `webauthnService.js`, `pushService.js`, `ProfileModal.jsx`, `LoginView.jsx` | Ingreso por huella/Face ID (`@simplewebauthn/server`), gestión de dispositivos y alertas Push (`sw.js`). |
+| **E-16** | **Autenticación de Mercado (Clave/Verificación/Cierre Remoto)** | `tokens_autenticacion`, `authService.js`, `emailService.js`, `LoginView.jsx` | Recupero con token SHA-256 anti-enumeración, verificación email, medidor de clave y «Cerrar otros dispositivos». |

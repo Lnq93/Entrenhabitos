@@ -8,6 +8,8 @@ import { createStudentsRouter } from './routes/students.routes.js';
 import { createCoachRouter } from './routes/coach.routes.js';
 import { createLegalRouter } from './routes/legal.routes.js';
 import { createAdminRouter } from './routes/admin.routes.js';
+import { createWebAuthnRouter } from './routes/webauthn.routes.js';
+import { createPushRouter } from './routes/push.routes.js';
 import { createErrorHandler } from './middleware/errorHandler.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 
@@ -106,9 +108,16 @@ export function createApp({ db, rateLimits = {} }) {
 
   app.post('/api/auth/login', loginLimiter);
   app.post('/api/auth/register', registerLimiter);
+  app.post('/api/auth/forgot-password', loginLimiter);
+  app.post('/api/auth/reset-password', loginLimiter);
+  app.post('/api/auth/verify-email', loginLimiter);
+  app.post('/api/auth/webauthn/login/options', loginLimiter);
+  app.post('/api/auth/webauthn/login/verify', loginLimiter);
   app.post('/api/legal/arrepentimiento', publicLegalLimiter);
 
+  app.use('/api/auth/webauthn', createWebAuthnRouter(db));
   app.use('/api/auth', createAuthRouter(db));
+  app.use('/api/push', createPushRouter(db));
   app.use('/api/catalogs', createCatalogsRouter(db));
   app.use('/api/students', createStudentsRouter(db));
   app.use('/api/coach', createCoachRouter(db));

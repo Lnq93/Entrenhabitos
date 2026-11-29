@@ -1,7 +1,7 @@
 # R11 — Auditoría Defensiva de Seguridad y Reporte de Hardening OWASP API
 
 **Proyecto:** Entrenhábitos — Plataforma de Adherencia y Formación de Hábitos en el Gimnasio  
-**Fecha de Ejecución:** 29 de Noviembre de 2026 (GMT-3)  
+**Última Actualización:** Domingo 29 de Noviembre de 2026 — 02:05 (`GMT-3`) · Release `v2.5.0`  
 **Alcance Estricto:** Auditoría estática de código fuente + batería de simulación controlada **100% local y efímera** (`127.0.0.1` + `@electric-sql/pglite` en memoria en [`backend/tests/security.audit.test.mjs`](../backend/tests/security.audit.test.mjs)).  
 **Política de Seguridad Operativa:** **Cero** tráfico ofensivo contra Netlify, Supabase Cloud ni hosts externos. **Cero** exposición de credenciales o tokens.
 
@@ -12,13 +12,13 @@
 Para someter la aplicación a pruebas realistas antes de escalar a usuarios finales, se adoptó un enfoque de análisis adversarial (**OWASP Top 10** y **OWASP API Security Top 10:2023**) dentro de un laboratorio local aislado en memoria (`PGlite` + `Express` en puerto efímero `127.0.0.1`):
 
 1. **Revisión forense de superficie completa** de rutas, middlewares, configuración, servicios SQL y vistas React.
-2. **Registro transparente de cada brecha o debilidad real hallada (`SEC-01` a `SEC-10`)** antes de ocultarla.
-3. **Remediación arquitectónica directa** (migración SQL `005`, middlewares de revocación y rate limiting, validación estricta Zod, headers HTTP y aislamiento multi-tenant).
-4. **Automatización reproducible (`11/11 PASS`)** en `npm.cmd --prefix backend run test:security` para garantizar que ninguna actualización futura reintroduzca regresiones.
+2. **Registro transparente de cada brecha o debilidad real hallada (`SEC-01` a `SEC-14`)** antes de ocultarla.
+3. **Remediación arquitectónica directa** (migraciones SQL `005` y `006`, middlewares de revocación y rate limiting, validación estricta Zod, tokens SHA-256, allowlist anti-SVG en avatares, headers HTTP y aislamiento multi-tenant).
+4. **Automatización reproducible (`12/12 PASS`)** en `npm.cmd --prefix backend run test:security` para garantizar que ninguna actualización futura reintroduzca regresiones.
 
 ---
 
-## 2. Registro Detallado de Hallazgos (`SEC-01` a `SEC-10`) y Remediación Aplicada
+## 2. Registro Detallado de Hallazgos (`SEC-01` a `SEC-14`) y Remediación Aplicada
 
 | ID | Severidad Inicial | Vector OWASP / Debilidad Detectada (Estado Previo) | Remediación Aplicada | Verificación Automatizada (`security.audit.test.mjs`) | Estado Final |
 | :--- | :---: | :--- | :--- | :--- | :---: |
@@ -32,6 +32,10 @@ Para someter la aplicación a pruebas realistas antes de escalar a usuarios fina
 | **`SEC-08`** | **Media** | **Fuga de `err.detail` SQL y oracle de timing en login:** `DATABASE_CONSTRAINT_ERROR` exponía `err.detail` en cualquier entorno; `loginWithCredentials` omitía `scryptSync` si el correo no existía. | Ocultamiento de `details` de error SQL cuando `NODE_ENV=production` en [`errorHandler.js`](../backend/src/middleware/errorHandler.js); evaluación constante con `DUMMY_PASSWORD_HASH` cuando `!user` en [`authService.js`](../backend/src/services/authService.js); filtro `statusMin` Fail-Closed en [`adminService.js`](../backend/src/services/adminService.js). | Bloque **`SEC-08`**: `details === undefined` en `production`, cero `password_hash`/`scrypt$` en 7 endpoints y cero contraseñas en `logs_seguridad_auditoria`. | ✅ **REMEDIADO** |
 | **`SEC-09`** | **Media** | **Ausencia de kill-switch de Demo y defensa adicional anti-ADMIN:** `/api/auth/demo-*` carecía de variable para deshabilitarlo en lanzamiento comercial y dependía solo de `es_demo = TRUE`. | Variable `ENABLE_DEMO_MODE` (`env.js`, devuelve `403 DEMO_MODE_DISABLED` si es `'false'`) y predicado explícito `AND rol != 'ADMIN'` en todas las consultas demo de [`authService.js`](../backend/src/services/authService.js). | Bloque **`SEC-09 & SEC-10`**: `demo-login` con `admin_principal` devuelve `404` y `ENABLE_DEMO_MODE=false` devuelve `403`. | ✅ **REMEDIADO** |
 | **`SEC-10`** | **Baja-Media** | **Política mínima de contraseña débil (`6` chars) y almacenamiento de JWT en `localStorage`:** Longitud corta en registro de alumnos; uso de `localStorage` para SPA JWT (susceptible si hubiera XSS). | Mínimo de contraseña elevado a **`8` caracteres** en backend ([`auth.routes.js`](../backend/src/routes/auth.routes.js)) y frontend ([`LoginView.jsx`](../frontend/src/components/LoginView.jsx)). Auditoría estática XSS de todo `frontend/src/` (**`0`** usos de `dangerouslySetInnerHTML`/`innerHTML`/`eval`). Se documenta el trade-off de `localStorage` para facilitar futuras migraciones a cookie `HttpOnly` al comercializar. | Bloque **`SEC-09 & SEC-10`** (`400` con clave de 6 chars) + **`Auditoría XSS`** (persistencia JSON segura + `0` sinks peligrosos). | ✅ **REMEDIADO / TRADE-OFF DOC.** |
+| **`SEC-11`** | **Alta** | **Recuperación de contraseña y verificación de email (`v2.5.0`):** Posible enumeración de cuentas por respuesta diferencial o almacenamiento de tokens en texto plano. | Tokens de 32 bytes almacenados exclusivamente como hash **SHA-256** (`tokens_autenticacion` con `expira_en` y un solo uso `usado_en`), respuesta HTTP 200 idéntica anti-enumeración en `POST /api/auth/forgot-password` sin exponer token en JSON, y rotación automática de `token_version` al restablecer clave. | Bloque **`SEC-11..14`** + Test **`8`** (`api.e2e.test.mjs`). | ✅ **BLINDADO** |
+| **`SEC-12`** | **Alta** | **Biometría FIDO2 / Passkeys (`v2.5.0`):** Riesgo de replay de desafíos WebAuthn o aceptación de orígenes no autorizados. | Desafíos efímeros de 5 min en `webauthn_desafios` (`usado_en`), verificación criptográfica de firma y `counter` vía `@simplewebauthn/server` y validación Fail-Closed de `origin`/`rpID` en `webauthnService.js`. | Test **`8`** (`api.e2e.test.mjs`). | ✅ **BLINDADO** |
+| **`SEC-13`** | **Media-Alta** | **Carga de fotos de perfil y XSS vía SVG (`v2.5.0`):** Riesgo de scripts embebidos en avatares `image/svg+xml` o tracking pixel por URL externa. | Allowlist estricta `validateAvatarUrl()` en `authService.js`: acepta únicamente presets internos (`preset:<slug>`) o `data:image/(webp\|jpeg\|png);base64,...` `<= 85000` chars; rechaza `image/svg+xml` y URLs remotas (`400 INVALID_AVATAR`). Avatares predeterminados renderizados como JSX puro sin `dangerouslySetInnerHTML`. | Bloque **`SEC-11..14`** + **`Auditoría XSS`** (`0` sinks). | ✅ **BLINDADO** |
+| **`SEC-14`** | **Alta** | **Nuevos endpoints ejecutivos `ADMIN` y gestión multi-coach (`v2.5.0`):** Riesgo de acceso indebido a reportes globales o revocación de sesiones por `ALUMNO` o `COACH`. | Todos los endpoints `/api/admin/executive-report`, `/users*` y `/export-report` protegidos por `requireRole('ADMIN')`, exportación anonimizada sin PII, bloqueo de auto-suspensión y auditoría de cada acción en `logs_seguridad_auditoria`. | Bloque **`SEC-11..14`** + Test **`8`** (`api.e2e.test.mjs`). | ✅ **BLINDADO** |
 
 ---
 
@@ -39,12 +43,12 @@ Para someter la aplicación a pruebas realistas antes de escalar a usuarios fina
 
 | Suite | Archivo / Comando | Cobertura | Resultado Observado |
 | :--- | :--- | :--- | :---: |
-| **Seguridad Defensiva Local** | `npm.cmd --prefix backend run test:security` ([`security.audit.test.mjs`](../backend/tests/security.audit.test.mjs)) | `SEC-01..10`, Rate Limit `429`, JWT tampering/`alg:none`, revocación `token_version` & ARCO, Multi-Tenant Coach/Alumno IDOR, SQLi/fuzzing (`' OR 1=1`, `DROP TABLE`, wildcards `%_`), Mass Assignment, Payload `413`, fuga de `password_hash`/SQL, Headers HTTP y auditoría XSS estática/dinámica. | **11/11 PASS** |
-| **API Backend E2E (PGlite)** | `npm.cmd --prefix backend test` ([`api.e2e.test.mjs`](../backend/tests/api.e2e.test.mjs)) | Semilla idempotente, auth, onboarding, plan dual, check-ins, coach, ciclo ARCO completo y Torre de Control `ADMIN`. | **7/7 PASS** |
-| **Integración Supabase Cloud** | `npm.cmd --prefix backend run test:supabase` ([`supabase.integration.test.mjs`](../backend/tests/supabase.integration.test.mjs)) | PostgreSQL 17 real con Migración `005` aplicada, consentimientos, prescripciones, entrevistas, cleanup en cascada y `ADMIN`. | **4/4 PASS** |
+| **Seguridad Defensiva Local** | `npm.cmd --prefix backend run test:security` ([`security.audit.test.mjs`](../backend/tests/security.audit.test.mjs)) | `SEC-01..14`, Rate Limit `429`, JWT tampering/`alg:none`, revocación `token_version` & ARCO, Multi-Tenant Coach/Alumno IDOR, SQLi/fuzzing, Mass Assignment, Payload `413`, fuga de `password_hash`/SQL, avatar SVG/XSS, anti-enumeración, Headers HTTP y auditoría XSS estática/dinámica. | **12/12 PASS** |
+| **API Backend E2E (PGlite)** | `npm.cmd --prefix backend test` ([`api.e2e.test.mjs`](../backend/tests/api.e2e.test.mjs)) | Semilla idempotente, auth, perfil/avatar, WebAuthn, Web Push, `forgot/reset/verify`, comodín 1-toque, coach, ciclo ARCO completo, Torre Ejecutiva `ADMIN` y `runDailyAudit` (`19/19` RLS). | **8/8 PASS** |
+| **Integración Supabase Cloud** | `npm.cmd --prefix backend run test:supabase` ([`supabase.integration.test.mjs`](../backend/tests/supabase.integration.test.mjs)) | PostgreSQL 17 real con Migraciones `001`–`006` aplicadas (`19/19` RLS), consentimientos, prescripciones, entrevistas, cleanup en cascada y `ADMIN`. | **4/4 PASS** |
 | **Serverless Netlify** | `node --test backend/tests/serverless.test.mjs` | Arranque `netlify/functions/api.mjs` → `serverless-http` → Supabase Cloud. | **1/1 PASS** |
 | **Prototipo Zero-Build (R4)** | `node tests/e2e_verification.mjs` | Regresión total del prototipo original sin afectación. | **43/43 PASS** |
-| **Build Producción PWA** | `npm.cmd --prefix frontend run build` | Bundle Vite PWA + `version.json` + `sw.js`. | **PASS** |
+| **Build Producción PWA** | `npm.cmd --prefix frontend run build` | Bundle Vite PWA `v2.5.0` + `version.json` + `sw.js`. | **PASS** |
 
 ---
 

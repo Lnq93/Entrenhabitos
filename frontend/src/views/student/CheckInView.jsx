@@ -58,7 +58,7 @@ export function CheckInView({ catalogs, preset, onSubmitCheckIn, onEvaluateFeedb
     e.preventDefault();
     setError('');
     if (requiresBarrier && !barreraId) {
-      setError('Elegí cuál fue la barrera principal para que el Motor Adaptativo pueda ayudarte.');
+      setError('Contanos qué te frenó hoy para darte una mejor idea.');
       return;
     }
     setBusy(true);
@@ -104,9 +104,9 @@ export function CheckInView({ catalogs, preset, onSubmitCheckIn, onEvaluateFeedb
       >
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-lime-400">
-            Registro Diario Sin Culpa (&lt; 45s)
+            Registro diario
           </span>
-          <h2 className="text-lg font-extrabold text-white">¿Cómo fue tu sesión hoy?</h2>
+          <h2 className="text-lg font-extrabold text-white">¿Cómo te fue hoy?</h2>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
@@ -188,7 +188,7 @@ export function CheckInView({ catalogs, preset, onSubmitCheckIn, onEvaluateFeedb
         {requiresBarrier && (
           <div>
             <label className="block text-xs font-bold text-amber-300 mb-2">
-              ¿Qué barrera apareció hoy? (Obligatorio para calibrar tu sistema)
+              ¿Qué te frenó hoy?
             </label>
             <div className="space-y-2">
               {barriers.map((b) => (
@@ -236,25 +236,33 @@ export function CheckInView({ catalogs, preset, onSubmitCheckIn, onEvaluateFeedb
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-lime-400 py-3.5 text-sm font-extrabold text-slate-950 hover:bg-lime-300 transition disabled:opacity-60"
+          className="w-full rounded-xl bg-lime-400 py-3.5 text-sm font-extrabold text-slate-950 hover:bg-lime-300 disabled:opacity-60"
         >
-          {busy ? 'Guardando en Base de Datos...' : 'Guardar Check-in'}
+          {busy ? 'Guardando...' : 'Guardar'}
         </button>
       </form>
 
-      {/* Panel Resultado Motor Adaptativo */}
+      {/* Resultado */}
       <div className="lg:col-span-5 space-y-4">
-        {result ? (
-          <div className="rounded-2xl border border-lime-500/40 bg-slate-900 p-5 space-y-4 shadow-xl animate-fade-up">
+        {result?.offlineQueued ? (
+          <div className="rounded-2xl border border-amber-400/50 bg-slate-900 p-5 space-y-2 shadow-xl animate-pop">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Guardado sin conexión
+            </div>
+            <p className="text-xs text-slate-300">
+              Se enviará automáticamente cuando recuperes señal.
+            </p>
+          </div>
+        ) : result ? (
+          <div className="rounded-2xl border border-lime-500/40 bg-slate-900 p-5 space-y-4 shadow-xl animate-pop">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-lime-500/15 px-3 py-1 text-[11px] font-bold text-lime-300">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Check-in Guardado • Regla {result.recommendation.ruleId}
+              <CheckCircle2 className="h-3.5 w-3.5" /> ¡Registrado!
             </div>
             <h3 className="text-base font-extrabold text-white">{result.recommendation.title}</h3>
 
-            {/* Explainable AI / Micro-explicacion transparente */}
             <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300 mb-1">
-                <Info className="h-3.5 w-3.5" /> Por qué te sugerimos esto
+                <Info className="h-3.5 w-3.5" /> Idea para seguir
               </div>
               <p className="text-xs text-slate-200 leading-relaxed">{result.recommendation.rationale}</p>
             </div>
@@ -316,9 +324,9 @@ export function CheckInView({ catalogs, preset, onSubmitCheckIn, onEvaluateFeedb
           </div>
         ) : (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-xs text-slate-400 space-y-2">
-            <p className="font-bold text-slate-200 text-sm">Motor Conductual Activo</p>
+            <p className="font-bold text-slate-200 text-sm">Tu ajuste del día</p>
             <p>
-              Al registrar cómo te fue hoy, recalculamos en vivo tu adherencia, velocidad de retorno (MTTR) y te sugerimos la intervención exacta según tu contexto.
+              Contanos cómo salió y te damos una sugerencia simple para no cortar tu semana.
             </p>
           </div>
         )}

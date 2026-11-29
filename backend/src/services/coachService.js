@@ -18,6 +18,8 @@ function mapCohortStudentRow(row) {
     edad: row.edad,
     profesion: row.profesion,
     avatar: row.avatar,
+    avatarUrl: row.avatar_url || null,
+    temaUi: row.tema_ui || 'dark',
     esDemo: Boolean(row.es_demo),
     arquetipoKey: row.arquetipo_key,
     arquetipo: row.arquetipo_nombre,
@@ -45,7 +47,7 @@ function sortCohortByUrgency(alumnos) {
 }
 
 const COHORT_BASE_SELECT = `
-  SELECT u.id, u.codigo_externo, u.nombre, u.email, u.edad, u.profesion, u.avatar, u.es_demo,
+  SELECT u.id, u.codigo_externo, u.nombre, u.email, u.edad, u.profesion, u.avatar, u.avatar_url, u.tema_ui, u.es_demo,
          p.arquetipo_key, p.arquetipo_nombre, p.alerta_riesgo, p.score_adherencia,
          p.tasa_salvataje_minima, p.mttr_dias, p.racha_actual_semanas,
          p.frecuencia_objetivo_sem, p.onboarding_completado, p.barrera_predominante_id,
@@ -321,7 +323,7 @@ export async function listInterviews(db, coachId, actorRole = 'COACH') {
   const cohortClause = appendCohortClause(coachId, actorRole, params);
   const { rows } = await db.query(
     `SELECT e.*, u.codigo_externo AS alumno_codigo, u.nombre AS alumno_nombre,
-            u.avatar AS alumno_avatar, p.arquetipo_nombre, p.alerta_riesgo
+            u.avatar AS alumno_avatar, u.avatar_url AS alumno_avatar_url, p.arquetipo_nombre, p.alerta_riesgo
      FROM entrevistas_1a1 e
      JOIN usuarios u ON u.id = e.alumno_id
      LEFT JOIN perfiles_adherencia p ON p.usuario_id = u.id
@@ -339,6 +341,7 @@ export async function listInterviews(db, coachId, actorRole = 'COACH') {
     alumnoCodigo: e.alumno_codigo,
     alumnoNombre: e.alumno_nombre,
     alumnoAvatar: e.alumno_avatar,
+    alumnoAvatarUrl: e.alumno_avatar_url || null,
     alumnoArquetipo: e.arquetipo_nombre,
     alumnoAlertaRiesgo: e.alerta_riesgo,
     fecha: e.fecha instanceof Date ? e.fecha.toISOString().split('T')[0] : String(e.fecha).split('T')[0],

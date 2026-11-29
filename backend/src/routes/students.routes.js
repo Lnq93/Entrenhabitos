@@ -6,6 +6,7 @@ import {
   evaluateIntervention,
   getStudentSummary,
   markPrescriptionRead,
+  movePlanSessionToWildcard,
   scheduleInterview,
   submitCheckIn,
   updateWeeklyPlan
@@ -77,6 +78,10 @@ const scheduleInterviewSchema = z.object({
   notas: z.string().max(1000).optional()
 });
 
+const moveToWildcardSchema = z.object({
+  fromOrdenDia: z.number().int().min(1).max(7).nullable().optional()
+});
+
 export function createStudentsRouter(db) {
   const router = express.Router();
   const requireAuth = createRequireAuth(db);
@@ -106,6 +111,16 @@ export function createStudentsRouter(db) {
       const planPayload = updatePlanSchema.parse(req.body);
       const summary = await updateWeeklyPlan(db, req.targetStudent.id, planPayload);
       res.json(summary);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/:studentId/plan/move-to-wildcard', ...studentGuard, async (req, res, next) => {
+    try {
+      const parsed = moveToWildcardSchema.parse(req.body || {});
+      const result = await movePlanSessionToWildcard(db, req.targetStudent.id, parsed);
+      res.json(result);
     } catch (error) {
       next(error);
     }

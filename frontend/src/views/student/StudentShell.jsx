@@ -8,11 +8,13 @@ import {
   ArrowRightLeft,
   LogOut,
   RefreshCw,
-  ShieldCheck
+  ShieldCheck,
+  WifiOff
 } from 'lucide-react';
 import {
   getStudentSummary,
   markPrescriptionRead,
+  movePlanToWildcard,
   scheduleInterview,
   sendInterventionFeedback,
   submitCheckIn,
@@ -20,6 +22,9 @@ import {
   updateStudentPlan
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
+import { DashboardSkeleton } from '../../components/Skeleton.jsx';
+import { enqueueCheckIn, listQueuedCheckIns, removeQueuedCheckIn } from '../../utils/offlineQueue.js';
 import { HoyView } from './HoyView.jsx';
 import { PlanDualView } from './PlanDualView.jsx';
 import { CheckInView } from './CheckInView.jsx';
@@ -28,19 +33,23 @@ import { ProgressView } from './ProgressView.jsx';
 
 const TABS = [
   { id: 'hoy', label: 'Hoy', icon: Zap },
-  { id: 'plan', label: 'Plan Dual', icon: CalendarDays },
-  { id: 'checkin', label: 'Check-in', icon: CheckSquare },
+  { id: 'plan', label: 'Plan', icon: CalendarDays },
+  { id: 'checkin', label: 'Registrar', icon: CheckSquare },
   { id: 'progreso', label: 'Progreso', icon: BarChart2 },
-  { id: 'onboarding', label: 'Diagnóstico', icon: ClipboardList }
+  { id: 'onboarding', label: 'Inicio', icon: ClipboardList }
 ];
 
-export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
+export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfile }) {
   const { user, catalogs, logout } = useAuth();
   const [tab, setTab] = useState('hoy');
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [checkInPreset, setCheckInPreset] = useState(null);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [offlineCount, setOfflineCount] = useState(0);
 
   const loadSummary = useCallback(async () => {
     if (!user?.id) return;
@@ -55,10 +64,50 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
     }
   }, [user?.id]);
 
+  const flushOfflineQueue = useCallback(async () => {
+    if (!user?.id || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    const queued = await listQueuedCheckIns(user.id);
+    setOfflineCount(queued.length);
+    if (queued.length === 0) return;
+
+    let syncedAny = false;
+    for (const item of queued) {
+      try {
+        await submitCheckIn(user.id, item.payload);
+        await removeQueuedCheckIn(item.localId);
+        syncedAny = true;
+      } catch {
+        break;
+      }
+    }
+    const remaining = await listQueuedCheckIns(user.id);
+    setOfflineCount(remaining.length);
+    if (syncedAny) {
+      await loadSummary();
+    }
+  }, [loadSummary, user?.id]);
+
   useEffect(() => {
     setLoading(true);
     loadSummary();
-  }, [loadSummary]);
+    listQueuedCheckIns(user?.id).then((q) => setOfflineCount(q.length));
+  }, [loadSummary, user?.id]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onOnline = () => {
+      setIsOnline(true);
+      flushOfflineQueue();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    flushOfflineQueue();
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [flushOfflineQueue]);
 
   const handleQuickPreset = (preset) => {
     setCheckInPreset(preset);
@@ -77,10 +126,46 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
     return updated;
   };
 
-  const handleSubmitCheckIn = async (payload) => {
-    const res = await submitCheckIn(user.id, payload);
-    setSummary(res.summary);
+  const handleMoveToWildcard = async (fromOrdenDia = null) => {
+    const res = await movePlanToWildcard(user.id, fromOrdenDia);
+    if (res?.summary) setSummary(res.summary);
     return res;
+  };
+
+  const handleSubmitCheckIn = async (payload) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await enqueueCheckIn(user.id, payload);
+      const q = await listQueuedCheckIns(user.id);
+      setOfflineCount(q.length);
+      return { offlineQueued: true };
+    }
+
+    try {
+      const res = await submitCheckIn(user.id, payload);
+      setSummary(res.summary);
+      return res;
+    } catch (err) {
+      if (!err.status) {
+        await enqueueCheckIn(user.id, payload);
+        const q = await listQueuedCheckIns(user.id);
+        setOfflineCount(q.length);
+        return { offlineQueued: true };
+      }
+      throw err;
+    }
+  };
+
+  const handleTimerComplete = async (elapsedMin) => {
+    await handleSubmitCheckIn({
+      estado: 'minima',
+      barreraId: 'B1_TIME',
+      energia: 3,
+      dificultad: 2,
+      tiempoRealMin: elapsedMin,
+      tiempoRegistroSeg: 10,
+      modoAdaptado: 'timer_minima'
+    });
+    setTab('hoy');
   };
 
   const handleEvaluateFeedback = async (appliedId, fb) => {
@@ -102,7 +187,7 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
   return (
     <div className="min-h-dvh flex flex-col md:flex-row">
       {/* Sidebar Desktop */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-800 bg-slate-950/90 p-4 justify-between">
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 border-r border-slate-800 bg-slate-950/90 p-4 justify-between">
         <div className="space-y-6">
           <div className="flex items-center gap-2.5 px-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-lime-400 text-slate-950 font-black">
@@ -110,7 +195,7 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
             </span>
             <div>
               <div className="font-extrabold text-sm tracking-tight text-white">ENTRENHÁBITOS</div>
-              <div className="text-[11px] text-slate-400">Vista Alumno</div>
+              <div className="text-[11px] text-slate-400">Mi espacio</div>
             </div>
           </div>
 
@@ -123,7 +208,7 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
                     active
                       ? 'bg-lime-400/15 text-lime-300 border border-lime-400/30'
                       : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
@@ -138,62 +223,78 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
         </div>
 
         <div className="space-y-2 border-t border-slate-800 pt-4">
-          <div className="flex items-center gap-2.5 px-2 pb-2">
-            <span className="text-xl">{user?.avatar || '👤'}</span>
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-slate-900"
+          >
+            <AvatarDisplay avatarUrl={user?.avatarUrl} avatar={user?.avatar} nombre={user?.nombre} size="sm" />
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-slate-100">{user?.nombre}</p>
-              <p className="truncate text-[11px] text-slate-400">{user?.profesion || 'Alumno'}</p>
+              <p className="truncate text-[11px] text-lime-300">Mi perfil y ajustes</p>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={() => onOpenTrustCenter?.('arco')}
             className="w-full flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-cyan-300 hover:border-cyan-400/50"
           >
-            <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Privacidad, FAQ y ARCO
+            <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Privacidad y Ayuda
           </button>
-          <button
-            type="button"
-            onClick={onOpenDemoSwitcher}
-            className="w-full flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-lime-400/50"
-          >
-            <ArrowRightLeft className="h-3.5 w-3.5 text-lime-400" /> Cambiar Perfil / Coach
-          </button>
+          {user?.esDemo && (
+            <button
+              type="button"
+              onClick={onOpenDemoSwitcher}
+              className="w-full flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-lime-400/50"
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5 text-lime-400" /> Cambiar Perfil
+            </button>
+          )}
           <button
             type="button"
             onClick={logout}
             className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-900 hover:text-red-300"
           >
-            <LogOut className="h-3.5 w-3.5" /> Cerrar Sesión
+            <LogOut className="h-3.5 w-3.5" /> Salir
           </button>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 md:pl-64 pb-16 md:pb-8 flex flex-col">
-        {/* Topbar Movil + Tabs Superiores (evita superposicion con badges inferiores y barra gestual) */}
+      {/* Main */}
+      <div className="flex-1 md:pl-60 pb-16 md:pb-8 flex flex-col">
         <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
           <div className="px-4 py-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-xl md:hidden">{user?.avatar || '👤'}</span>
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="flex items-center gap-2.5 min-w-0 text-left"
+              title="Abrir mi perfil"
+            >
+              <AvatarDisplay
+                avatarUrl={user?.avatarUrl}
+                avatar={user?.avatar}
+                nombre={user?.nombre}
+                size="sm"
+                className="md:hidden"
+              />
               <div className="min-w-0">
                 <h1 className="text-sm md:text-base font-extrabold text-white truncate">
-                  {user?.nombre}
+                  Hola, {user?.nombre?.split(' ')[0]}
                 </h1>
                 <p className="text-[11px] text-slate-400 truncate">
-                  {summary?.perfil?.arquetipo || 'Cargando perfil...'}
+                  {!isOnline || offlineCount > 0
+                    ? `Sin conexión · ${offlineCount} pendiente(s)`
+                    : 'Tocá acá para perfil y tema'}
                 </p>
               </div>
-            </div>
+            </button>
+
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => onOpenTrustCenter?.('arco')}
-                className="md:hidden rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-2 text-cyan-300 hover:text-cyan-200"
-                title="Privacidad, FAQ y Derechos ARCO"
-              >
-                <ShieldCheck className="h-4 w-4" />
-              </button>
+              {(!isOnline || offlineCount > 0) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-300">
+                  <WifiOff className="h-3 w-3" /> {offlineCount}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={loadSummary}
@@ -202,13 +303,15 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
-              <button
-                type="button"
-                onClick={onOpenDemoSwitcher}
-                className="md:hidden inline-flex items-center gap-1 rounded-xl border border-lime-500/40 bg-lime-500/10 px-2.5 py-1.5 text-xs font-bold text-lime-300"
-              >
-                <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
-              </button>
+              {user?.esDemo && (
+                <button
+                  type="button"
+                  onClick={onOpenDemoSwitcher}
+                  className="md:hidden inline-flex items-center gap-1 rounded-xl border border-lime-500/40 bg-lime-500/10 px-2.5 py-1.5 text-xs font-bold text-lime-300"
+                >
+                  <ArrowRightLeft className="h-3.5 w-3.5" /> Rol
+                </button>
+              )}
               <button
                 type="button"
                 onClick={logout}
@@ -229,7 +332,7 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className={`flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition ${
+                  className={`flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 ${
                     active
                       ? 'text-lime-400 border-lime-400 bg-lime-400/5'
                       : 'text-slate-400 border-transparent hover:text-slate-200'
@@ -243,11 +346,9 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
           </nav>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 md:p-6 max-w-5xl w-full mx-auto">
           {loading ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
-              Cargando tu sistema adaptativo...
-            </div>
+            <DashboardSkeleton />
           ) : error ? (
             <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200">
               {error}
@@ -259,6 +360,8 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
                   summary={summary}
                   onNavigate={setTab}
                   onQuickCheckInPreset={handleQuickPreset}
+                  onQuickTimerCheckIn={handleTimerComplete}
+                  onMoveToWildcard={handleMoveToWildcard}
                   onMarkRead={handleMarkPrescriptionRead}
                 />
               )}

@@ -5,7 +5,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
+const RELEASE_NOTES = 'Perfil con foto/avatares inclusivos, citas a calendario, modo claro, biometria y mejoras de fluidez.';
 const publishedAtUtc = new Date().toISOString();
 const compactStamp = publishedAtUtc.replace(/[-:T]/g, '').slice(0, 12);
 const BUILD_ID = `${APP_VERSION}-${compactStamp}`;
@@ -26,6 +27,7 @@ function entrenhabitosPwaVersionPlugin() {
           {
             version: APP_VERSION,
             buildId: BUILD_ID,
+            releaseNotes: RELEASE_NOTES,
             publishedAtUtc
           },
           null,

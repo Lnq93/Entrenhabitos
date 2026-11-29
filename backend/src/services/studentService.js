@@ -292,6 +292,9 @@ export async function getStudentSummary(db, studentIdOrCode) {
       edad: user.edad,
       profesion: user.profesion,
       avatar: user.avatar,
+      avatarUrl: user.avatar_url || null,
+      temaUi: user.tema_ui || 'dark',
+      emailVerificado: Boolean(user.email_verificado),
       coachAsignadoId: user.coach_asignado_id,
       esDemo: Boolean(user.es_demo)
     },
@@ -750,5 +753,105 @@ export async function scheduleInterview(db, studentIdOrCode, payload) {
     resumenTelemetrico: row.resumen_telemetrico_json,
     talkingPointsSugeridos: row.talking_points_sugeridos_json,
     creadoEn: row.creado_en
+  };
+}
+
+export async function movePlanSessionToWildcard(db, studentIdOrCode, { fromOrdenDia = null } = {}) {
+  const user = await resolveStudent(db, studentIdOrCode);
+
+  const moveResult = await db.transaction(async (tx) => {
+    const planRes = await tx.query(
+      `SELECT id FROM planes_semanales WHERE usuario_id = $1 AND vigente = TRUE ORDER BY id DESC LIMIT 1`,
+      [user.id]
+    );
+    const plan = planRes.rows[0];
+    if (!plan) {
+      throw new AppError(404, 'PLAN_NOT_FOUND', 'Todavia no tenes un plan semanal activo');
+    }
+
+    const daysRes = await tx.query(
+      `SELECT * FROM sesiones_plan_dual WHERE plan_id = $1 ORDER BY orden_dia ASC`,
+      [plan.id]
+    );
+    const days = daysRes.rows;
+    if (days.length === 0) {
+      throw new AppError(400, 'EMPTY_PLAN', 'El plan no tiene dias configurados');
+    }
+
+    let sourceDay = fromOrdenDia
+      ? days.find((d) => Number(d.orden_dia) === Number(fromOrdenDia))
+      : days.find((d) => !d.es_dia_comodin) || days[0];
+    if (!sourceDay) {
+      sourceDay = days[0];
+    }
+
+    let wildcardDay = days.find((d) => d.es_dia_comodin);
+    if (!wildcardDay) {
+      wildcardDay = days[days.length - 1];
+      await tx.query(
+        `UPDATE sesiones_plan_dual SET es_dia_comodin = TRUE WHERE id = $1`,
+        [wildcardDay.id]
+      );
+    }
+
+    if (sourceDay.id !== wildcardDay.id) {
+      await tx.query(
+        `UPDATE sesiones_plan_dual
+         SET nombre_sesion = $1,
+             ideal_titulo = $2,
+             ideal_duracion_min = $3,
+             ideal_ejercicios_json = $4::jsonb,
+             minima_titulo = $5,
+             minima_duracion_min = $6,
+             minima_ejercicios_json = $7::jsonb,
+             es_dia_comodin = TRUE
+         WHERE id = $8`,
+        [
+          sourceDay.nombre_sesion,
+          sourceDay.ideal_titulo,
+          sourceDay.ideal_duracion_min,
+          JSON.stringify(sourceDay.ideal_ejercicios_json || []),
+          sourceDay.minima_titulo,
+          sourceDay.minima_duracion_min,
+          JSON.stringify(sourceDay.minima_ejercicios_json || []),
+          wildcardDay.id
+        ]
+      );
+
+      await tx.query(
+        `UPDATE sesiones_plan_dual
+         SET nombre_sesion = $1,
+             ideal_titulo = $2,
+             ideal_duracion_min = $3,
+             ideal_ejercicios_json = $4::jsonb,
+             minima_titulo = $5,
+             minima_duracion_min = $6,
+             minima_ejercicios_json = $7::jsonb
+         WHERE id = $8`,
+        [
+          wildcardDay.nombre_sesion,
+          wildcardDay.ideal_titulo,
+          wildcardDay.ideal_duracion_min,
+          JSON.stringify(wildcardDay.ideal_ejercicios_json || []),
+          wildcardDay.minima_titulo,
+          wildcardDay.minima_duracion_min,
+          JSON.stringify(wildcardDay.minima_ejercicios_json || []),
+          sourceDay.id
+        ]
+      );
+    }
+
+    await tx.query(`UPDATE planes_semanales SET actualizado_en = NOW() WHERE id = $1`, [plan.id]);
+    return {
+      fromDia: sourceDay.dia_semana,
+      toDia: wildcardDay.dia_semana
+    };
+  });
+
+  const summary = await getStudentSummary(db, user.id);
+  return {
+    moved: true,
+    ...moveResult,
+    summary
   };
 }

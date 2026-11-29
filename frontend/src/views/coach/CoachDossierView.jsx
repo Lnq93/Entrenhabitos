@@ -9,6 +9,7 @@ import {
   Eye
 } from 'lucide-react';
 import { AdherenceRing } from '../../components/AdherenceRing.jsx';
+import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
 import { RiskBadge } from '../../components/RiskBadge.jsx';
 
 export function CoachDossierView({ dossier, onApplyPrescription }) {
@@ -57,7 +58,12 @@ export function CoachDossierView({ dossier, onApplyPrescription }) {
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">{alumno.avatar || '👤'}</span>
+            <AvatarDisplay
+              avatarUrl={alumno.avatarUrl}
+              avatar={alumno.avatar}
+              nombre={alumno.nombre}
+              size="lg"
+            />
             <div>
               <h3 className="text-base md:text-lg font-extrabold text-white">{alumno.nombre}</h3>
               <p className="text-xs text-slate-400">

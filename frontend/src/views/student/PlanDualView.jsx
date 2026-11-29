@@ -46,9 +46,9 @@ export function PlanDualView({ summary, onUpdatePlan }) {
         dias: diasDraft
       });
       setEditing(false);
-      setStatusMsg('Anclajes horarios y Plan Dual guardados en PostgreSQL.');
+      setStatusMsg('Horarios y plan guardados.');
     } catch (err) {
-      setStatusMsg(err.message || 'No se pudo actualizar el plan');
+      setStatusMsg(err.message || 'No se pudo guardar el plan.');
     } finally {
       setSaving(false);
     }
@@ -59,9 +59,9 @@ export function PlanDualView({ summary, onUpdatePlan }) {
       {/* Barra superior del plan + WakeLock PWA */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-white">Plan Semanal Dual & Anclajes</h2>
+          <h2 className="text-lg font-extrabold text-white">Tu Semana</h2>
           <p className="text-xs text-slate-400">
-            Objetivo: <strong className="text-lime-300">{planSemanal.frecuenciaObjetivo} sesiones/semana</strong> • Cada día tiene su versión completa y su escudo rápido.
+            Meta: <strong className="text-lime-300">{planSemanal.frecuenciaObjetivo} días por semana</strong>. Cada día tiene versión completa y versión rápida.
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export function PlanDualView({ summary, onUpdatePlan }) {
                     </div>
                     <div>
                       <label className="block text-[11px] text-slate-400 mb-1">
-                        Gatillo cotidiano (Intención de implementación)
+                        Momento clave (ej. al salir de trabajar)
                       </label>
                       <input
                         type="text"

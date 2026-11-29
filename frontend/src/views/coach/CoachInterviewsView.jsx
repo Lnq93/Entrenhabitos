@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Calendar, Check, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { Calendar, Check, RotateCcw, CheckCircle2, Download, ExternalLink } from 'lucide-react';
+import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
 import { RiskBadge } from '../../components/RiskBadge.jsx';
+import { buildGoogleCalendarUrl, downloadInterviewIcs } from '../../utils/calendarExport.js';
 
 export function CoachInterviewsView({ interviews = [], onUpdateInterview }) {
   const [acuerdosDraft, setAcuerdosDraft] = useState({});
@@ -44,7 +46,12 @@ export function CoachInterviewsView({ interviews = [], onUpdateInterview }) {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-2xl">{iv.alumnoAvatar || '👤'}</span>
+                  <AvatarDisplay
+                    avatarUrl={iv.alumnoAvatarUrl}
+                    avatar={iv.alumnoAvatar}
+                    nombre={iv.alumnoNombre}
+                    size="md"
+                  />
                   <div>
                     <h3 className="text-sm font-extrabold text-white">{iv.alumnoNombre}</h3>
                     <p className="text-xs text-cyan-300 font-semibold">
@@ -122,6 +129,22 @@ export function CoachInterviewsView({ interviews = [], onUpdateInterview }) {
                     <RotateCcw className="h-3.5 w-3.5" /> Reabrir Sesión
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => downloadInterviewIcs(iv, { studentName: iv.alumnoNombre })}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400"
+                >
+                  <Download className="h-3.5 w-3.5 text-cyan-400" /> .ics
+                </button>
+                <a
+                  href={buildGoogleCalendarUrl(iv, { studentName: iv.alumnoNombre })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-lime-400"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-lime-400" /> Google
+                </a>
               </div>
             </div>
           ))}

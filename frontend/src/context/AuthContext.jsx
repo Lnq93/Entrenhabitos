@@ -120,6 +120,16 @@ export function AuthProvider({ children }) {
     return meRes.user;
   }, []);
 
+  const updateLocalSession = useCallback(({ user: nextUser, token: nextToken } = {}) => {
+    if (nextToken !== undefined) {
+      setStoredToken(nextToken);
+      setToken(nextToken);
+    }
+    if (nextUser) {
+      setUser(nextUser);
+    }
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -135,6 +145,8 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        applyAuthSession,
+        updateLocalSession,
         refreshDemoAccounts,
         refreshUser
       }}

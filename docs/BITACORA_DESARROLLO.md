@@ -1,12 +1,23 @@
 # Bitácora Cronológica de Desarrollo y Continuidad — Entrenhábitos
 
-> Registro técnico y estratégico en tiempo real (GMT-3 Argentina) que documenta decisiones de arquitectura, despliegues en nube, cumplimiento legal argentino y **lecciones verificadas listas para integrar en [`Guia_Ingenieria_IA`](../../Guia_Ingenieria_IA/README.md)**.
+> Registro técnico y estratégico en tiempo real (`GMT-3` Argentina) que documenta decisiones de arquitectura, despliegues en nube, cumplimiento legal argentino y **lecciones verificadas listas para integrar en [`Guia_Ingenieria_IA`](../../Guia_Ingenieria_IA/README.md)**.  
+> **Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
+> **Registro Forense Commit por Commit (retroactivo y actual):** Ver [`docs/HISTORIAL_CAMBIOS_DETALLADO.md`](HISTORIAL_CAMBIOS_DETALLADO.md).
 
 ---
 
-## Cronología Reciente (28/11/2026 — GMT-3)
+## Cronología Retroactiva Previa (22/10/2026 al 06/11/2026 — `GMT-3`)
 
-### 1. Despliegue Beta Público en Netlify + Supabase Cloud + Higiene de Secretos
+* **Jueves 22/10/2026 · 00:53 (`53ce874`) y 01:05 (`67f3d03`):** Fundación completa del ecosistema (`R1` Diseño Conductual, `R2` SRS IEEE 830, `R3` Roadmap/WBS, `R4` Prototipo Zero-Build ES6+ con 43 tests E2E y `R5` Guía de Elicitación con Matriz de Decisiones).
+* **Jueves 05/11/2026 · 21:24 (`bb530fc`) a 23:20 (`4168608`):** Evolución UX `v2.0` (`R6` Arquitectura Técnica React/SQL) y compilación de la APK Android nativa dual (`v2.1.0` / `v2.2.0` en `android-app/`) con limpieza de artefactos intermedios en `.gitignore` (`f1493ae`).
+* **Viernes 06/11/2026 · 00:02 (`d4e3fd1`) y 00:15 (`e913685`):** Guion de entrevista con el cliente (`R7`) en Markdown, PDF y Word (`.docx`) para validación presencial con el Lic. Mariano Cáceres (`@entrenhabitos`).
+* **Sábado 28/11/2026 · 16:39 (`49f8d7b`) y 17:12 (`69c88b1`):** Construcción de Fase 1 (Backend Node.js/Express + PostgreSQL 12 tablas RLS), Fase 2 (Frontend Web React + Vite + Tailwind PWA) y Fase 3 (Integración en vivo con Supabase Cloud y soporte LAN móvil).
+
+---
+
+## Cronología Reciente (Sábado 28/11/2026 — `GMT-3`)
+
+### 1. Despliegue Beta Público en Netlify + Supabase Cloud + Higiene de Secretos *(Sábado 28/11/2026 · 20:44–21:15 `GMT-3`, commits `0ce959f`..`eba6a3e`)*
 * **Objetivo:** Compartir una URL HTTPS estable e instalable como PWA (`https://entrenhabitos-app.netlify.app`) para pruebas reales del cliente sin depender de PC encendida ni APK.
 * **Hallazgo crítico #1 (`import.meta.url` en Netlify Functions):** Netlify compila las Functions con `esbuild` en formato CommonJS (`/var/task/netlify/functions/api.js`), lo que deja `import.meta.url === undefined` y provocaba `HTTP 502` en `/api/health`.
   * **Solución:** En [`backend/src/config/env.js`](../backend/src/config/env.js), reemplazar la lectura directa por `resolveLocalEnvPath()` protegida con `if (import.meta?.url)` y omitir la carga de `.env` en disco cuando `NETLIFY` / `AWS_LAMBDA_FUNCTION_NAME` / `globalThis.Netlify` está presente.
@@ -14,7 +25,7 @@
   * **Solución:** Exportar siempre `HEAD` de Git a una carpeta limpia temporal mediante `git checkout-index -a -f --prefix="<staging>\"`, confirmar `CLEAN_HAS_ENV=False` y desplegar desde allí. Como medida preventiva ante los intentos fallidos iniciales, se rotó la contraseña de Supabase, se actualizó `DATABASE_URL` y `JWT_SECRET` en Netlify Environment Settings y se redesplegó (`deployId: 6b0b773d93c6a98a15a81d6e`).
 * **Visibilidad pública para pruebas externas:** Se desactivó `requiresSSOTeamLogin` vía API de proyecto Netlify para que cualquier alumno o entrenador pruebe la URL sin tener cuenta en Netlify.
 
-### 2. Decisión de Hosting (Netlify vs. Supabase) y Adaptación Móvil de Pantallas
+### 2. Decisión de Hosting (Netlify vs. Supabase) y Adaptación Móvil de Pantallas *(Sábado 28/11/2026 · 21:15–22:22 `GMT-3`)*
 * **Pregunta arquitectónica resuelta:** *¿Si Supabase funciona al 100%, seguimos necesitando Netlify?*
   * **Sí, cumplen roles distintos:** Supabase provee PostgreSQL y capa de datos en la nube (`sa-east-1`), pero hace falta un servidor que entregue el frontend estático (`frontend/dist`) por HTTPS y ejecute la API Express serverless (`rulesEngine`, JWT, `scrypt`, RBAC y ARCO) para jamás exponer la clave de base de datos en el navegador.
   * Netlify hoy cubre ambas capas gratis en etapa beta; en el futuro puede mantenerse (en plan sin badge o con dominio propio), migrarse a Vercel/Cloudflare Workers, o convertirse en app nativa (Flutter / React Native) conectada a API cloud.
@@ -22,7 +33,7 @@
   * En teléfonos pequeños, el plan gratuito de Netlify inyecta la pastilla flotante **`Powered by Netlify`** en la esquina inferior derecha, tapando las pestañas del extremo derecho de la barra inferior.
   * **Solución implementada:** En vista móvil (`< md`), la barra de navegación con pestañas pasó a formar un **header sticky unificado en la parte superior** (debajo de la cabecera de perfil), dejando además aire inferior (`pb-16` / `pb-20` en login y modales) para que ningún botón, tarjeta o pestaña quede obstruido.
 
-### 3. Proceso 1 de Blindaje: Cumplimiento Legal Argentino, Centro de Confianza, FAQ y Derechos ARCO
+### 3. Proceso 1 de Blindaje: Cumplimiento Legal Argentino, Centro de Confianza, FAQ y Derechos ARCO *(Sábado 28/11/2026 · 22:22 `GMT-3`, commit `8051978`)*
 Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md`](R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md):
 
 1. **Base de Datos (`backend/sql/003_legal_compliance_arco.sql` aplicada en PGlite + Supabase Cloud):**
@@ -38,7 +49,7 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
    * Accesible directamente mediante rutas públicas `/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento` (y desde el footer de login o botón de escudo en Alumno/Coach).
    * En el formulario de creación de cuenta (`Nuevo Alumno`), los dos checkboxes obligatorios permanecen **sin pre-tildar** por diseño legal.
 
-### 4. Proceso 2: Módulo Privado `ADMIN` («Torre de Control y Seguridad») y Aviso Controlado de Actualización PWA
+### 4. Proceso 2: Módulo Privado `ADMIN` («Torre de Control y Seguridad») y Aviso Controlado de Actualización PWA *(Sábado 28/11/2026 · 23:12 `GMT-3`, commit `12007d8`)*
 1. **Esquema SQL (`backend/sql/004_admin_security_audit.sql` — `15` tablas con RLS en Supabase Cloud y PGlite):**
    * Tabla `logs_seguridad_auditoria` con índices por fecha, status HTTP y código de evento, protegida con `ENABLE ROW LEVEL SECURITY`.
 2. **Auditoría Determinista y API Privada (`auditService.js`, `errorHandler.js`, `adminService.js`, `admin.routes.js`, `ensureAdmin.js`):**
@@ -53,20 +64,20 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
 4. **Consola Web [`AdminShell.jsx`](../frontend/src/views/admin/AdminShell.jsx):**
    * 4 pestañas (*Telemetría*, *Seguridad*, *Auditoría ARCO*, *Acceso Admin*) + navegación superior en móviles + alternancia controlada hacia *Panel Coach* con botón de retorno.
 
-### 5. Trazabilidad Visual Completa Requerimientos ↔ Sistema Real (`R10`)
+### 5. Trazabilidad Visual Completa Requerimientos ↔ Sistema Real (`R10`) *(Sábado 28/11/2026 · 23:12 `GMT-3`, commit `12007d8`)*
 * Creados [`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) (mapa Mermaid, cruce de los 5 pilares del cliente, matriz `RF-01..RF-18` y `RNF-01..RNF-06`, guía visual pantalla por pantalla y listado de 10 extras implementados fuera del SRS) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html) (Archify interactivo con pestaña inicial en lenguaje simple sin tecnicismos para reuniones con el cliente).
 
 ---
 
-## Cronología Reciente (29/11/2026 — GMT-3)
+## Cronología Reciente (Domingo 29/11/2026 — `GMT-3`)
 
-### 6. Documentación Completa de Base de Datos y Sincronización Previa en GitHub
+### 6. Documentación Completa de Base de Datos y Sincronización Previa en GitHub *(Domingo 29/11/2026 · 00:24 `GMT-3`, commit `f7af596`)*
 * **Objetivo cumplido antes de iniciar la etapa de seguridad:** Dejar actualizada y versionada en GitHub toda la arquitectura relacional vigente en PostgreSQL 17 / Supabase.
 * **Entregables:**
   * [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](ARQUITECTURA_BASE_DE_DATOS.md): Diagrama `erDiagram` completo de las **15 tablas**, diccionario detallado columna por columna, matriz de **14 índices**, política **RLS Fail-Closed (15/15)**, cascada de supresión ARCO y ciclo de migraciones.
   * Actualización cruzada en [`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](R6_ARQUITECTURA_TECNICA_REACT_SQL.md), [`README.md`](../README.md) y regla en [`.gitignore`](../.gitignore) para excluir exports crudos `supabase-schema-*.svg/.png`.
 
-### 7. Proceso 3: Auditoría Defensiva Local, Migración `005` y Hardening OWASP API (`SEC-01`..`SEC-10`)
+### 7. Proceso 3: Auditoría Defensiva Local, Migración `005` y Hardening OWASP API (`SEC-01`..`SEC-10`) *(Domingo 29/11/2026 · 00:37 `GMT-3`, commit `2b3ede1`)*
 * **Enfoque operativo:** Análisis ético con mentalidad ofensiva ejecutado **exclusivamente** en entorno local controlado (`127.0.0.1` + `@electric-sql/pglite`), sin tocar infraestructura externa.
 * **Hallazgos reales detectados, remediados y registrados en [`docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md`](R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md):**
   1. **`SEC-01` (Revocación real de JWT):** Nueva migración [`backend/sql/005_security_hardening_tokens.sql`](../backend/sql/005_security_hardening_tokens.sql) añadiendo `token_version` en `usuarios` + middleware [`createRequireAuth(db)`](../backend/src/middleware/auth.js) + incremento atómico al rotar contraseña `ADMIN` y refresco transparente del token en [`AdminShell.jsx`](../frontend/src/views/admin/AdminShell.jsx).
@@ -76,7 +87,7 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
   5. **`SEC-06`, `SEC-07`, `SEC-08`, `SEC-09` y `SEC-10`:** Eliminación de `.passthrough()` en `onboardingSchema`, acotamiento de `prescriptionSchema.payload`, límite JSON `100kb` (`413`), headers endurecidos en `helmet` y `netlify.toml`, ocultamiento de `err.detail` SQL en `production`, mitigación de enumeración temporal con `DUMMY_PASSWORD_HASH`, kill-switch `ENABLE_DEMO_MODE` + `rol != 'ADMIN'` en demo-login, contraseña mínima de 8 caracteres y auditoría estática XSS (`0` sinks peligrosos en `frontend/src`).
 * **Suite Defensiva Automatizada:** [`backend/tests/security.audit.test.mjs`](../backend/tests/security.audit.test.mjs) (`npm.cmd --prefix backend run test:security`) con **11/11 PASS**.
 
-### 8. Auditoría de Credenciales `ADMIN` y Hoja de Ruta de Automatización Operativa
+### 8. Auditoría de Credenciales `ADMIN` y Hoja de Ruta de Automatización Operativa *(Domingo 29/11/2026 · 00:53–00:56 `GMT-3`, commits `a61453f`, `5d46f6a`)*
 * **Verificación de resguardo de credenciales `ADMIN` (29/11/2026):**
   * **Contraseña (`ADMIN_PASSWORD`, 24 caracteres):** **100% resguardada (`0` apariciones)** en archivos versionados en Git, historial de commits (`git log -S`), bundle `frontend/dist/` y endpoint público `/api/auth/demo-accounts`. Reside únicamente en [`backend/.env`](../backend/.env) (ignorado en `.gitignore`) y como hash `scrypt` en Supabase.
   * **Correo (`ADMIN_EMAIL`):** Ausente por completo en `frontend/dist/` y en la API pública (`/api/auth/demo-accounts` devuelve `adminRoleInPublicApi = false`). No obstante, el identificador por defecto (`admin@entrenhabitos.app`) figura actualmente en 5 archivos versionados en GitHub ([`backend/src/config/env.js`](../backend/src/config/env.js), [`backend/src/db/ensureAdmin.js`](../backend/src/db/ensureAdmin.js), [`backend/tests/api.e2e.test.mjs`](../backend/tests/api.e2e.test.mjs), [`backend/tests/security.audit.test.mjs`](../backend/tests/security.audit.test.mjs) y esta Bitácora).
@@ -92,6 +103,27 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
      * *Gestión multi-coach*: alta/suspensión de coaches y reasignación de `coach_asignado_id` respetando el aislamiento `SEC-05`.
      * *Exportación ejecutiva y vencimientos legales*: descarga CSV/JSON anonimizada de adherencia + semáforo de plazos ARCO (10 días) y Arrepentimiento (24 h).
      * *Interruptor de Modo Demo (`ENABLE_DEMO_MODE`)* y verificación del plugin Gmail para notificaciones automáticas.
+
+### 9. Ejecución Autónoma Oleada 1 (`v2.5.0`) + Simplificación UX + Trazabilidad Retroactiva *(Domingo 29/11/2026 · 02:05 `GMT-3`)*
+Se ejecutó de extremo a extremo todo el alcance que **no requería credenciales externas** (`ADMIN_EMAIL` privado, clave SMTP/Resend o Google OAuth):
+1. **Base de Datos (`006_wave1_auth_profile_push_admin.sql` aplicada en PGlite + Supabase Cloud — `19/19` tablas con RLS):**
+   * Extensión de `usuarios` con `avatar_url`, `email_verificado`, `email_verificado_en` y `tema_ui` (`dark | light`).
+   * **4 nuevas tablas protegidas con RLS:** `tokens_autenticacion` (tokens SHA-256 de recupero/verificación), `webauthn_credenciales` (passkeys FIDO2), `webauthn_desafios` (anti-replay 5 min) y `push_suscripciones` (VAPID).
+2. **Backend (`v2.5.0`):**
+   * **Auth Estándar & Perfil (`authService.js`, `auth.routes.js`, `emailService.js`):** actualización de perfil/avatar con allowlist estricta (`preset:` + `data:image/(webp|jpeg|png)` sin SVG/XSS), cambio de clave con rotación atómica de `token_version`, cierre remoto de sesiones (`/me/logout-all`), `forgot-password` anti-enumeración, `reset-password` y `verify-email` con adaptador `Resend` listo para activar en Oleada 2.
+   * **Biometría FIDO2/WebAuthn (`webauthnService.js`, `webauthn.routes.js`):** registro e ingreso con huella/Face ID usando `@simplewebauthn/server` con validación Fail-Closed de `origin` y `rpID`.
+   * **Web Push VAPID (`pushService.js`, `push.routes.js`):** alta/baja/estado de suscripciones Push y helper `sendPushNotification`.
+   * **Día Comodín en 1 Toque (`POST /api/students/:id/plan/move-to-wildcard`):** intercambia/reorganiza sesiones hacia el día comodín en transacción SQL.
+   * **Torre Ejecutiva `ADMIN` y Scheduled Audit (`adminService.js`, `dailyAuditService.js`, `netlify/functions/daily-audit.mjs`):** reportes ejecutivos con detector de anomalías (`401`/`403`/`429`/`5xx`/RLS), semáforo SLA legal (`24h`/`10d`), distribución de barreras `B1..B5`, gestión multi-coach, revocación de sesiones por usuario, exportación CSV/JSON anonimizada y función programada diaria Netlify (`0 11 * * *` UTC).
+3. **Frontend (`v2.5.0`) — Simplificación Radical, Fluidez GPU y Personalización Inclusiva:**
+   * **Limpieza de sobrecarga y jerga:** textos breves y amigables en `LoginView`, `HoyView`, `PlanDualView`, `CheckInView`, `ProgressView` y `OnboardingView`, eliminando términos técnicos o académicos innecesarios; incorporación de `<DashboardSkeleton />`.
+   * **Animaciones CSS ligeras (`index.css`):** transiciones GPU (`transform` / `opacity`) + `.animate-pop` + respeto estricto a `prefers-reduced-motion`, con **0 librerías externas añadidas**.
+   * **Modo Claro / Oscuro (`useTheme.js`)** sincronizado con la preferencia del perfil.
+   * **20 Avatares Inclusivos y Divertidos + Foto WebP (`avatars.js`, `AvatarDisplay.jsx`, `imageCompress.js`, `ProfileModal.jsx`):** 12 retratos diversos (múltiples tonos de piel, peinados, hiyab, anteojos, persona mayor y deportista en silla de ruedas) + 8 mascotas/íconos de movimiento, junto a carga y compresión local de foto a WebP (`200x200`, `<70 KB`).
+   * **Agenda 1-a-1 (`.ics` + Google Calendar), Timer Versión Mínima, Cola Offline `IndexedDB` y Aviso PWA:** exportación de citas en `ProgressView` y `CoachInterviewsView`, cronómetro SVG con WakeLock en `MinimaTimerModal.jsx`, cola offline automática en `offlineQueue.js` + `StudentShell.jsx`, `manifest.webmanifest` mejorado y `UpdatePromptBanner.jsx` (`v2.5.0`).
+4. **Pendientes Claramente Separados:**
+   * **Oleada 2 (Requiere 3 datos externos del usuario):** configurar `ADMIN_EMAIL` privado fuera de GitHub (`db:admin`), conectar proveedor transaccional (`RESEND_API_KEY` + `EMAIL_FROM`) / llaves `VAPID_*`, y decidir activación de Google OAuth.
+   * **Propuesta Futura para el Cliente (No implementada aún en UI):** Gamificación Anti-Culpa (recompensando rescates en Versión Mínima, *Never Miss Twice*, velocidad de retorno y *Descanso Protegido*, sin penalización por ceros).
 
 ---
 
@@ -144,5 +176,5 @@ Implementado de extremo a extremo siguiendo el mapa normativo de [`docs/R9_CUMPL
 
 ### Prompt — Proceso 3: Auditoría de Seguridad Local y Hardening OWASP API ✅ COMPLETADO (29/11/2026)
 
-### Prompt — Sesión de Mañana: Automatización Cron Mail, Correo Privado `ADMIN` y Reportes Ejecutivos
-> *"Siguiendo el Plan Acordado de `docs/BITACORA_DESARROLLO.md` (Sección 8): (1) creá un chequeo diario `/schedule` + una Netlify Scheduled Function (`cron mail`) que monitoree salud DB, `15/15` RLS, picos de `401`/`403`/`429`/`5xx` y vencimientos ARCO; (2) cambiá `ADMIN_EMAIL` a mi correo privado exclusivo en `backend/.env` + Supabase (`db:admin`) retirando el identificador real de GitHub; (3) sumá alertas en tiempo real ante anomalías y el Panel de Reportes Ejecutivos en `AdminShell.jsx` (adherencia global + seguridad, revocación rápida vía `token_version`, gestión de coaches y exportación CSV/JSON). Cuando pasemos a lanzamiento comercial, ejecutá también `ENABLE_DEMO_MODE=false`, rotación/marcado secreto de `JWT_SECRET` y evaluación de cookies `HttpOnly`."*
+### Prompt — Sesión de Mañana: Oleada 2 (Envíos Reales, Correo Privado `ADMIN` y Cierre Comercial) *(Actualizado 29/11/2026 02:05 `GMT-3`)*
+> *"La Oleada 1 (`v2.5.0`, 19 tablas RLS, WebAuthn, Push, Calendario .ics/Google, Avatares inclusivos, Foto WebP, Modo Claro, Timer, Cola Offline y Torre Ejecutiva) ya está cerrada y desplegada. Para completar la Oleada 2 con estos 3 datos míos: (1) mi correo privado para migrar `ADMIN_EMAIL` en `backend/.env` + Supabase (`db:admin`) retirando el default de GitHub; (2) credenciales de proveedor de correo (`RESEND_API_KEY` / SMTP) + generación de llaves `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` para activar el cron mail real de `daily-audit.mjs`, recupero de clave y recordatorios Push; (3) definición sobre login con Google y presentación de la propuesta de Gamificación Anti-Culpa al cliente. Al lanzar comercialmente, activar `ENABLE_DEMO_MODE=false`."*

@@ -18,6 +18,7 @@ for (const sqlFile of [
   '003_legal_compliance_arco.sql',
   '004_admin_security_audit.sql',
   '005_security_hardening_tokens.sql',
+  '006_wave1_auth_profile_push_admin.sql',
   '002_seed_demo_data.sql'
 ]) {
   const sql = await fs.readFile(path.join(sqlDir, sqlFile), 'utf8');

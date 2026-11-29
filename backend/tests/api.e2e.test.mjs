@@ -7,6 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createPgliteDb } from '../src/db/pool.js';
 import { createApp } from '../src/app.js';
 import { ensureAdminUser } from '../src/db/ensureAdmin.js';
+import { runDailyAudit } from '../src/services/dailyAuditService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,12 +39,14 @@ test.before(async () => {
   const legalSql = await fs.readFile(path.join(sqlDir, '003_legal_compliance_arco.sql'), 'utf8');
   const adminAuditSql = await fs.readFile(path.join(sqlDir, '004_admin_security_audit.sql'), 'utf8');
   const tokensSql = await fs.readFile(path.join(sqlDir, '005_security_hardening_tokens.sql'), 'utf8');
+  const wave1Sql = await fs.readFile(path.join(sqlDir, '006_wave1_auth_profile_push_admin.sql'), 'utf8');
   const seedSql = await fs.readFile(path.join(sqlDir, '002_seed_demo_data.sql'), 'utf8');
 
   await pglite.exec(schemaSql);
   await pglite.exec(legalSql);
   await pglite.exec(adminAuditSql);
   await pglite.exec(tokensSql);
+  await pglite.exec(wave1Sql);
   // Ejecutar semilla dos veces seguidas para demostrar 100% idempotencia
   await pglite.exec(seedSql);
   await pglite.exec(seedSql);
@@ -624,4 +627,217 @@ test('7. Modulo Privado ADMIN (Torre de Control), Auditoria de Seguridad y Ciclo
   });
   assert.equal(reloginRes.status, 200);
   assert.equal(reloginRes.data.user.rol, 'ADMIN');
+});
+
+test('8. Oleada 1: Perfil/Avatar WebP + Preset, Clave/Reset/Verify, WebAuthn, Web Push, Comodin y Admin Ejecutivo', async () => {
+  const regEmail = `oleada1_${Date.now()}@entrenhabitos.test`;
+  const reg = await apiFetch('/api/auth/register', {
+    method: 'POST',
+    body: {
+      nombre: 'Lucas Oleada',
+      email: regEmail,
+      password: 'PasswordInicial123!',
+      edad: 31,
+      profesion: 'Docente',
+      aceptoTerminos: true,
+      aceptoDatosSensibles: true,
+      aceptoComunicaciones: true
+    }
+  });
+  assert.equal(reg.status, 201);
+  let studentToken = reg.data.token;
+  const studentId = reg.data.user.id;
+
+  const updPreset = await apiFetch('/api/auth/me/profile', {
+    method: 'PATCH',
+    token: studentToken,
+    body: { avatarUrl: 'preset:rosa', temaUi: 'light', profesion: 'Docente EF' }
+  });
+  assert.equal(updPreset.status, 200);
+  assert.equal(updPreset.data.user.avatarUrl, 'preset:rosa');
+  assert.equal(updPreset.data.user.temaUi, 'light');
+
+  const tinyWebp = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
+  const updWebp = await apiFetch('/api/auth/me/profile', {
+    method: 'PATCH',
+    token: studentToken,
+    body: { avatarUrl: tinyWebp }
+  });
+  assert.equal(updWebp.status, 200);
+  assert.equal(updWebp.data.user.avatarUrl, tinyWebp);
+
+  const chgPwd = await apiFetch('/api/auth/me/password', {
+    method: 'PATCH',
+    token: studentToken,
+    body: { currentPassword: 'PasswordInicial123!', newPassword: 'NuevaClaveSegura2026!' }
+  });
+  assert.equal(chgPwd.status, 200);
+  assert.ok(chgPwd.data.token);
+  const oldMe = await apiFetch('/api/auth/me', { token: studentToken });
+  assert.equal(oldMe.status, 401);
+  studentToken = chgPwd.data.token;
+
+  const logoutOthers = await apiFetch('/api/auth/me/logout-all', {
+    method: 'POST',
+    token: studentToken,
+    body: { keepCurrent: true }
+  });
+  assert.equal(logoutOthers.status, 200);
+  assert.ok(logoutOthers.data.token);
+  studentToken = logoutOthers.data.token;
+
+  const forgotOk = await apiFetch('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email: regEmail }
+  });
+  assert.equal(forgotOk.status, 200);
+  assert.equal(forgotOk.data.ok, true);
+  assert.equal('token' in forgotOk.data, false);
+
+  const rawReset = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
+  const cryptoMod = await import('node:crypto');
+  const resetHash = cryptoMod.createHash('sha256').update(rawReset).digest('hex');
+  await db.query(
+    `INSERT INTO tokens_autenticacion (usuario_id, tipo, token_hash, expira_en)
+     VALUES ($1, 'RESET_PASSWORD', $2, NOW() + INTERVAL '30 minutes')`,
+    [studentId, resetHash]
+  );
+
+  const resetRes = await apiFetch('/api/auth/reset-password', {
+    method: 'POST',
+    body: { token: rawReset, newPassword: 'ClaveRecuperada2026!' }
+  });
+  assert.equal(resetRes.status, 200);
+
+  const reloginStudent = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: regEmail, password: 'ClaveRecuperada2026!' }
+  });
+  assert.equal(reloginStudent.status, 200);
+  studentToken = reloginStudent.data.token;
+
+  const rawVerify = 'v1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
+  const verifyHash = cryptoMod.createHash('sha256').update(rawVerify).digest('hex');
+  await db.query(
+    `INSERT INTO tokens_autenticacion (usuario_id, tipo, token_hash, expira_en)
+     VALUES ($1, 'VERIFY_EMAIL', $2, NOW() + INTERVAL '1 day')`,
+    [studentId, verifyHash]
+  );
+  const verRes = await apiFetch('/api/auth/verify-email', {
+    method: 'POST',
+    body: { token: rawVerify }
+  });
+  assert.equal(verRes.status, 200);
+  assert.equal(verRes.data.user.emailVerificado, true);
+
+  const waCreds = await apiFetch('/api/auth/webauthn/credentials', { token: studentToken });
+  assert.equal(waCreds.status, 200);
+  assert.deepEqual(waCreds.data.credentials, []);
+
+  const waRegOpts = await apiFetch('/api/auth/webauthn/register/options', {
+    method: 'POST',
+    token: studentToken,
+    body: {}
+  });
+  assert.equal(waRegOpts.status, 200);
+  assert.ok(waRegOpts.data.options?.challenge);
+
+  const waLoginOpts = await apiFetch('/api/auth/webauthn/login/options', {
+    method: 'POST',
+    body: { email: regEmail }
+  });
+  assert.equal(waLoginOpts.status, 200);
+  assert.ok(waLoginOpts.data.options?.challenge);
+
+  const vapidPub = await apiFetch('/api/push/vapid-public-key');
+  assert.equal(vapidPub.status, 200);
+
+  const pushSub = await apiFetch('/api/push/subscribe', {
+    method: 'POST',
+    token: studentToken,
+    body: {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/example-endpoint-123456',
+      keys: { p256dh: 'BOr7ExamplePublicKeyP256DH123456', auth: 'AuthSecret123' }
+    }
+  });
+  assert.equal(pushSub.status, 201);
+
+  const pushStatus = await apiFetch('/api/push/status', { token: studentToken });
+  assert.equal(pushStatus.status, 200);
+  assert.equal(pushStatus.data.subscribedCount, 1);
+
+  const pushDel = await apiFetch('/api/push/subscribe', {
+    method: 'DELETE',
+    token: studentToken,
+    body: { endpoint: 'https://fcm.googleapis.com/fcm/send/example-endpoint-123456' }
+  });
+  assert.equal(pushDel.status, 200);
+  assert.equal(pushDel.data.unsubscribed, 1);
+
+  await apiFetch(`/api/students/${studentId}/onboarding`, {
+    method: 'POST',
+    token: studentToken,
+    body: {
+      q_historial: 'medio',
+      q_motivo_abandono: 'tiempo',
+      q_reaccion_fallo: 'culpa',
+      q_disponibilidad: '3',
+      q_version_minima: 'si'
+    }
+  });
+  const moveWildcard = await apiFetch(`/api/students/${studentId}/plan/move-to-wildcard`, {
+    method: 'POST',
+    token: studentToken,
+    body: { fromOrdenDia: 1 }
+  });
+  assert.equal(moveWildcard.status, 200);
+  assert.equal(moveWildcard.data.moved, true);
+  assert.ok(moveWildcard.data.summary.planSemanal.dias.some((d) => d.esDiaComodin));
+
+  const adminLogin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'admin@entrenhabitos.app', password: 'AdminNuevaClaveSegura2026!' }
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminToken = adminLogin.data.token;
+
+  const execRes = await apiFetch('/api/admin/executive-report', { token: adminToken });
+  assert.equal(execRes.status, 200);
+  assert.equal(execRes.data.telemetria.rlsStatus.totalTablas, 19);
+  assert.equal(execRes.data.telemetria.rlsStatus.todasProtegidas, true);
+  assert.ok(Array.isArray(execRes.data.anomalias));
+  assert.ok(Array.isArray(execRes.data.coaches));
+
+  const usersRes = await apiFetch('/api/admin/users', { token: adminToken });
+  assert.equal(usersRes.status, 200);
+  const coachRow = usersRes.data.users.find((u) => u.rol === 'COACH');
+  assert.ok(coachRow);
+
+  const assignCoach = await apiFetch(`/api/admin/users/${studentId}/coach`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { coachId: coachRow.id }
+  });
+  assert.equal(assignCoach.status, 200);
+
+  const revokeStudent = await apiFetch(`/api/admin/users/${studentId}/revoke-sessions`, {
+    method: 'POST',
+    token: adminToken,
+    body: {}
+  });
+  assert.equal(revokeStudent.status, 200);
+  const deniedAfterRevoke = await apiFetch('/api/auth/me', { token: studentToken });
+  assert.equal(deniedAfterRevoke.status, 401);
+
+  const exportCsv = await fetch(`${baseUrl}/api/admin/export-report?format=csv`, {
+    headers: { Authorization: `Bearer ${adminToken}` }
+  });
+  assert.equal(exportCsv.status, 200);
+  const csvBody = await exportCsv.text();
+  assert.ok(csvBody.startsWith('ref,arquetipo,riesgo'));
+  assert.equal(csvBody.includes(regEmail), false);
+
+  const dailyResult = await runDailyAudit(db);
+  assert.equal(dailyResult.ok, true);
+  assert.ok(dailyResult.summaryText.includes('RLS=19/19'));
 });

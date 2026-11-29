@@ -18,6 +18,8 @@ import {
   updateCoachInterview
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
+import { DashboardSkeleton } from '../../components/Skeleton.jsx';
 import { CoachDashboardView } from './CoachDashboardView.jsx';
 import { CoachDossierView } from './CoachDossierView.jsx';
 import { CoachScriptView } from './CoachScriptView.jsx';
@@ -30,7 +32,7 @@ const TABS = [
   { id: 'turnos', label: 'Turnos', icon: Calendar }
 ];
 
-export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
+export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfile }) {
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('semaforo');
   const [dashboard, setDashboard] = useState(null);
@@ -173,13 +175,17 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
         </div>
 
         <div className="space-y-2 border-t border-slate-800 pt-4">
-          <div className="flex items-center gap-2.5 px-2 pb-2">
-            <span className="text-xl">{user?.avatar || '🧠'}</span>
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-slate-900"
+          >
+            <AvatarDisplay avatarUrl={user?.avatarUrl} avatar={user?.avatar} nombre={user?.nombre} size="sm" />
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-slate-100">{user?.nombre}</p>
-              <p className="truncate text-[11px] text-cyan-300">Neuropsicólogo & Coach</p>
+              <p className="truncate text-[11px] text-cyan-300">Mi perfil y ajustes</p>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={() => onOpenTrustCenter?.('privacidad')}
@@ -207,14 +213,28 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
       <div className="flex-1 md:pl-64 pb-16 md:pb-8 flex flex-col">
         <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
           <div className="px-4 py-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <h1 className="text-sm md:text-base font-extrabold text-white truncate">
-                Coach • {user?.nombre}
-              </h1>
-              <p className="text-[11px] text-cyan-300">
-                {redAlerts > 0 ? `${redAlerts} alumno(s) en riesgo crítico` : 'Cohorte estable'}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="flex items-center gap-2.5 min-w-0 text-left"
+              title="Abrir mi perfil"
+            >
+              <AvatarDisplay
+                avatarUrl={user?.avatarUrl}
+                avatar={user?.avatar}
+                nombre={user?.nombre}
+                size="sm"
+                className="md:hidden"
+              />
+              <div className="min-w-0">
+                <h1 className="text-sm md:text-base font-extrabold text-white truncate">
+                  Coach · {user?.nombre}
+                </h1>
+                <p className="text-[11px] text-cyan-300">
+                  {redAlerts > 0 ? `${redAlerts} alumno(s) en riesgo crítico` : 'Cohorte estable'}
+                </p>
+              </div>
+            </button>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -279,9 +299,7 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter }) {
 
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
           {loading ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
-              Cargando cohorte de alumnos...
-            </div>
+            <DashboardSkeleton />
           ) : error ? (
             <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-200">
               {error}

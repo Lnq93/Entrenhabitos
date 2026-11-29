@@ -2,13 +2,21 @@ import express from 'express';
 import { z } from 'zod';
 import { createRequireAuth } from '../middleware/auth.js';
 import {
+  changeMyPassword,
   getCurrentUser,
   listDemoAccounts,
   loginWithCredentials,
   loginWithDemoAccount,
-  registerStudent
+  logoutAllSessions,
+  registerStudent,
+  requestPasswordReset,
+  resendVerificationEmail,
+  resetPasswordWithToken,
+  updateMyProfile,
+  verifyEmailWithToken
 } from '../services/authService.js';
 import { extractClientMetadata } from '../services/legalService.js';
+import { getRequestClientInfo } from '../services/auditService.js';
 
 const demoLoginSchema = z
   .object({
@@ -38,6 +46,35 @@ const registerSchema = z.object({
     message: 'Debes otorgar consentimiento expreso para tus datos de bienestar y transferencia cloud (Ley 25.326)'
   }),
   aceptoComunicaciones: z.boolean().optional().default(true)
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email()
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  newPassword: z.string().min(8, 'La contrasena debe tener al menos 8 caracteres').max(100)
+});
+
+const verifyEmailSchema = z.object({
+  token: z.string().trim().min(20).max(200)
+});
+
+const updateProfileSchema = z
+  .object({
+    nombre: z.string().trim().min(2).max(120).optional(),
+    edad: z.number().int().min(14).max(110).nullable().optional(),
+    profesion: z.string().trim().max(120).nullable().optional(),
+    avatar: z.string().trim().max(30).optional(),
+    avatarUrl: z.string().max(90000).nullable().optional(),
+    temaUi: z.enum(['dark', 'light']).optional()
+  })
+  .strict();
+
+const changeMyPasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Ingresa tu contrasena actual'),
+  newPassword: z.string().min(8, 'La nueva contrasena debe tener minimo 8 caracteres').max(100)
 });
 
 export function createAuthRouter(db) {
@@ -88,6 +125,80 @@ export function createAuthRouter(db) {
     try {
       const user = await getCurrentUser(db, req.user.id);
       res.json({ user });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.patch('/me/profile', requireAuth, async (req, res, next) => {
+    try {
+      const parsed = updateProfileSchema.parse(req.body || {});
+      const user = await updateMyProfile(db, req.user.id, parsed);
+      res.json({ user });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.patch('/me/password', requireAuth, async (req, res, next) => {
+    try {
+      const parsed = changeMyPasswordSchema.parse(req.body);
+      const result = await changeMyPassword(db, req.user.id, parsed, getRequestClientInfo(req));
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/me/logout-all', requireAuth, async (req, res, next) => {
+    try {
+      const keepCurrent = Boolean(req.body?.keepCurrent);
+      const result = await logoutAllSessions(
+        db,
+        req.user.id,
+        { keepCurrent },
+        getRequestClientInfo(req)
+      );
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/forgot-password', async (req, res, next) => {
+    try {
+      const parsed = forgotPasswordSchema.parse(req.body);
+      const result = await requestPasswordReset(db, parsed, getRequestClientInfo(req));
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/reset-password', async (req, res, next) => {
+    try {
+      const parsed = resetPasswordSchema.parse(req.body);
+      const result = await resetPasswordWithToken(db, parsed, getRequestClientInfo(req));
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/verify-email', async (req, res, next) => {
+    try {
+      const parsed = verifyEmailSchema.parse(req.body);
+      const result = await verifyEmailWithToken(db, parsed);
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/resend-verification', requireAuth, async (req, res, next) => {
+    try {
+      const result = await resendVerificationEmail(db, req.user.id);
+      res.json(result);
     } catch (error) {
       next(error);
     }

@@ -16,27 +16,27 @@ export function OnboardingView({ catalogs, onCompleteOnboarding, onGoToPlan }) {
           <CheckCircle2 className="h-4 w-4" /> Diagnóstico Completado
         </div>
         <h2 className="text-xl font-extrabold text-white">
-          Arquetipo: {result.arquetipo}
+          Tu estilo: {result.arquetipo}
         </h2>
         <p className="text-sm text-slate-200 leading-relaxed">{result.hipotesis}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <span className="text-slate-400">Frecuencia Sostenible</span>
+            <span className="text-slate-400">Meta semanal</span>
             <p className="text-base font-extrabold text-lime-300 mt-0.5">
               {result.frecuenciaRecomendada} días / semana
             </p>
           </div>
           <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-            <span className="text-slate-400">Estrategia Clave</span>
+            <span className="text-slate-400">Clave inicial</span>
             <p className="text-xs font-semibold text-cyan-200 mt-1">{result.keyStrategy}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onGoToPlan}
-          className="w-full rounded-xl bg-lime-400 py-3 text-sm font-extrabold text-slate-950 hover:bg-lime-300 transition"
+          className="w-full rounded-xl bg-lime-400 py-3 text-sm font-extrabold text-slate-950 hover:bg-lime-300"
         >
-          Ver Mi Plan Dual y Anclajes Horarios
+          Ver mi semana
         </button>
       </div>
     );
@@ -142,7 +142,7 @@ export function OnboardingView({ catalogs, onCompleteOnboarding, onGoToPlan }) {
             onClick={handleFinish}
             className="inline-flex items-center gap-1.5 rounded-xl bg-lime-400 px-5 py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"
           >
-            {busy ? 'Generando Plan...' : 'Generar Mi Sistema Adaptativo'}
+            {busy ? 'Armando tu plan...' : 'Crear mi plan'}
           </button>
         )}
       </div>

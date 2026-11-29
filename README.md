@@ -2,7 +2,8 @@
 
 > **Promesa de Producto:** *«Descubrí qué te hace abandonar la rutina y construí un sistema para mantenerlo en tu vida».*
 
-**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js), Fase 2 (Web App React+Vite PWA), Fase 3 (Integración Cloud + Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)) y Blindaje Legal + Ciberseguridad (`R9`–`R11`) verificados  
+**Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
+**Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js `19/19` RLS), Fase 2 (Web App React+Vite PWA Simplificada), Fase 3 (Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)), Blindaje Legal/Seguridad (`R9`–`R11`) y **Oleada 1 (`v2.5.0`)** verificados  
 **Enfoque Estratégico:** Acompañamiento Híbrido 1-a-1 de Marca Personal (Fase 1) $\rightarrow$ Automatización Conductual (Fase 2) $\rightarrow$ Plataforma SaaS B2C/B2B2C (Fase 3)
 
 ---
@@ -36,14 +37,16 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
 │   ├── R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md # [R9] Marco Legal República Argentina (Ley 25.326/AAIP, 24.240) y Ciberseguridad
 │   ├── R9_TEXTOS_LEGALES_LISTOS.md                  # [R9] Borradores listos (Checkboxes, Privacidad B2C/B2B, Términos y Deslinde)
-│   ├── ARQUITECTURA_BASE_DE_DATOS.md                # [BD] Esquema productivo completo de 15 tablas PostgreSQL/Supabase, MER y RLS
+│   ├── ARQUITECTURA_BASE_DE_DATOS.md                # [BD] Esquema productivo completo de 19 tablas PostgreSQL/Supabase, MER y RLS
 │   ├── R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md# [R10] Matriz completa Requerimientos ↔ Pantallas ↔ API ↔ SQL + Guía visual
-│   ├── R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md       # [R11] Auditoría defensiva local, hallazgos SEC-01..10, hardening OWASP y suite E2E
+│   ├── R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md       # [R11] Auditoría defensiva local, hallazgos SEC-01..14, hardening OWASP y suite E2E
 │   ├── visualizador_trazabilidad_entrenhabitos.html # [Archify] Mapa visual interactivo (Vista Simple cliente + Matriz RF/RNF + Extras)
-│   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN/PWA y recetas Guia_Ingenieria_IA
-├── backend\                                         # [Fase 1] API REST Node.js + Express + PostgreSQL/Supabase (15 tablas con RLS)
-├── frontend\                                        # [Fase 2] Web App Adaptativa PWA + Centro ARCO + AdminShell + UpdatePromptBanner
+│   ├── HISTORIAL_CAMBIOS_DETALLADO.md               # Registro retroactivo commit a commit con Día, Fecha, Hora (GMT-3) y cambios
+│   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN, Oleada 1 y recetas Guia_Ingenieria_IA
+├── backend\                                         # [Fase 1+3] API REST Node.js + Express + PostgreSQL/Supabase (19 tablas RLS, WebAuthn, Push)
+├── frontend\                                        # [Fase 2+3] Web App PWA v2.5.0 (Avatares inclusivos, WebP, Modo Claro, Timer, Offline, Admin)
 ├── netlify\functions\api.mjs                        # [Deploy] Adaptador Serverless Netlify Functions para API Node.js + Supabase
+├── netlify\functions\daily-audit.mjs                # [Cron] Función programada diaria de auditoría DB/RLS/seguridad/ARCO (08:00 ART)
 ├── netlify.toml                                     # [Deploy] Configuración de build, redirects /api/* y SPA fallback en Netlify
 ├── iniciar_app.ps1                                  # [Fase 3] Script de arranque en vivo Backend (Supabase) + Frontend (PC/Wi-Fi)
 ├── Entrenhabitos-Prototipo.apk                      # Aplicativo Nativo Android (v2.2.0 - Vista Cliente + Vista Coach Móvil)
@@ -104,8 +107,8 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
    - **Marco Normativo Argentino:** Ley `25.326` (Datos Sensibles Art. 7, RLNP Art. 21, Derechos ARCO), **Res. AAIP `47/2018`** (Seguridad Informática), Transferencia Internacional (**Disp. `60-E/2016`** y **Res. `198/2023`**), Ley `24.240` (Botón de Arrepentimiento), Deslinde Médico/Psicología (`Ley 23.277` / `26.529`), Propiedad Intelectual (`11.723` DNDA / `22.362` INPI) y `Ley 26.388` (Ciberdelitos).
    - **Borradores Listos + Plan de Implementación + Pentesting Defensivo:** Políticas B2C y Anexo B2B (gimnasios/empresas), checkboxes de consentimiento, Términos y Descargo Médico en [`docs/R9_TEXTOS_LEGALES_LISTOS.md`](docs/R9_TEXTOS_LEGALES_LISTOS.md), **Centro de Confianza y Derechos ARCO ya integrados en la app** (`/privacidad`, `/terminos`, `/faq`, `/arco`, `/arrepentimiento`), y hoja de ruta de Torre de Control `ADMIN` + ataques simulados OWASP.
 
-9. **[`docs/BITACORA_DESARROLLO.md`](docs/BITACORA_DESARROLLO.md) — Bitácora Cronológica y Recetas Transferibles a `Guia_Ingenieria_IA`**
-   - Historial completo (despliegue Netlify, fix serverless, adaptación móvil para evitar superposición de badges, Proceso 1 ARCO, Proceso 2 `ADMIN` y aviso de actualización PWA «Instalar ahora / Luego») y **6 recetas probadas listas para sumar a `Guia_Ingenieria_IA`**.
+9. **[`docs/HISTORIAL_CAMBIOS_DETALLADO.md`](docs/HISTORIAL_CAMBIOS_DETALLADO.md) y [`docs/BITACORA_DESARROLLO.md`](docs/BITACORA_DESARROLLO.md) — Registro Histórico con Día/Fecha/Hora y Recetas `Guia_Ingenieria_IA`**
+   - Trazabilidad retroactiva completa desde el `22/10/2026` hasta `v2.5.0` (`29/11/2026 02:05 GMT-3`) detallando todo lo agregado, modificado y simplificado, junto a la bitácora y recetas probadas.
 
 11. **[`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](docs/visualizador_trazabilidad_entrenhabitos.html) — Trazabilidad Requerimientos ↔ Sistema y Guía Visual (R10)**
     - Cruce completo de los **5 pilares originales del cliente**, **`RF-01` a `RF-18`**, **`RNF-01` a `RNF-06`**, guía visual pantalla por pantalla y detalle de las **10 funcionalidades extra** fuera del borrador inicial, acompañado por un visualizador interactivo HTML abrible con doble clic en cualquier navegador.

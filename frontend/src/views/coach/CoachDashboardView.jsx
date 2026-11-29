@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Search, Users, AlertTriangle, TrendingUp, CalendarClock } from 'lucide-react';
 import { RiskBadge } from '../../components/RiskBadge.jsx';
+import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
 import { CoachDossierView } from './CoachDossierView.jsx';
 
 export function CoachDashboardView({
@@ -121,7 +122,12 @@ export function CoachDashboardView({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-2xl shrink-0">{st.avatar || '👤'}</span>
+                      <AvatarDisplay
+                        avatarUrl={st.avatarUrl}
+                        avatar={st.avatar}
+                        nombre={st.nombre}
+                        size="md"
+                      />
                       <div className="min-w-0">
                         <p className="font-bold text-sm text-white truncate">{st.nombre}</p>
                         <p className="text-[11px] text-slate-400 truncate">{st.arquetipo}</p>

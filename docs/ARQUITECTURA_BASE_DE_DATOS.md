@@ -1,31 +1,33 @@
 # Arquitectura Completa de Base de Datos — Entrenhábitos (PostgreSQL 17 / Supabase)
 
 **Proyecto:** Entrenhábitos — Plataforma de Adherencia y Formación de Hábitos en el Gimnasio  
+**Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`) · Versión `v2.5.0`  
 **Motor Productivo:** PostgreSQL 17 en Supabase Cloud (`sa-east-1`)  
 **Motor de Pruebas Locales:** PGlite en memoria (`@electric-sql/pglite`)  
-**Política de Seguridad:** Row Level Security (**RLS Fail-Closed**) habilitada en el **100% de las tablas (15/15)**  
-**Fuente de Verdad SQL:** [`backend/sql/`](../backend/sql/) (`001`, `003`, `004`, `005` + semilla idempotente `002`)
+**Política de Seguridad:** Row Level Security (**RLS Fail-Closed**) habilitada en el **100% de las tablas (19/19)**  
+**Fuente de Verdad SQL:** [`backend/sql/`](../backend/sql/) (`001`, `003`, `004`, `005`, `006` + semilla idempotente `002`)
 
 > [!IMPORTANT]
-> Este documento consolida y actualiza el diseño relacional productivo vigente de **15 tablas**, ampliando el borrador inicial de 9 tablas descripto en [`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](./R6_ARQUITECTURA_TECNICA_REACT_SQL.md).
+> Este documento consolida y actualiza el diseño relacional productivo vigente de **19 tablas**, ampliando el esquema previo de 15 tablas y el borrador inicial de 9 tablas en [`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](./R6_ARQUITECTURA_TECNICA_REACT_SQL.md).
 
 ---
 
 ## 1. Visión General de la Arquitectura de Datos
 
-Entrenhábitos utiliza un modelo relacional estricto orientado a telemetría conductual causa-efecto, cumplimiento normativo argentino (Ley `25.326` / `24.240`) y auditoría de ciberseguridad:
+Entrenhábitos utiliza un modelo relacional estricto orientado a telemetría conductual causa-efecto, autenticación moderna (tokens SHA-256 y Passkeys FIDO2), cumplimiento normativo argentino (Ley `25.326` / `24.240`) y auditoría de ciberseguridad:
 
-1. **Aislamiento de Red (Zero Direct Client Access):** Ni el frontend React ni ningún cliente anónimo con `publishable_key` / `anon` consulta PostgREST directamente. Todas las **15 tablas** tienen `ENABLE ROW LEVEL SECURITY` sin políticas públicas permisivas (*Fail-Closed* por defecto en PostgreSQL). Únicamente la API Node.js/Express (local o Netlify Function serverless) se conecta por PostgreSQL TLS (`pg`) usando credenciales privilegiadas en variables de entorno protegidas.
-2. **Paridad Local vs. Cloud:** Las mismas migraciones SQL (`001`, `003`, `004`) y semilla idempotente (`002`) corren tanto sobre PostgreSQL 17 en Supabase como sobre PGlite en memoria durante la suite automatizada.
-3. **4 Dominios Funcionales en 15 Tablas:**
+1. **Aislamiento de Red (Zero Direct Client Access):** Ni el frontend React ni ningún cliente anónimo con `publishable_key` / `anon` consulta PostgREST directamente. Todas las **19 tablas** tienen `ENABLE ROW LEVEL SECURITY` sin políticas públicas permisivas (*Fail-Closed* por defecto en PostgreSQL). Únicamente la API Node.js/Express (local o Netlify Functions serverless) se conecta por PostgreSQL TLS (`pg`) usando credenciales privilegiadas en variables de entorno protegidas.
+2. **Paridad Local vs. Cloud:** Las mismas migraciones SQL (`001`, `003`, `004`, `005`, `006`) y semilla idempotente (`002`) corren tanto sobre PostgreSQL 17 en Supabase como sobre PGlite en memoria durante la suite automatizada.
+3. **5 Dominios Funcionales en 19 Tablas:**
    - **Identidad y Cohorte (1):** `usuarios`
    - **Catálogos Maestros y Metadatos (3):** `catalogo_barreras`, `catalogo_intervenciones`, `app_metadata`
    - **Núcleo Conductual, Planes Duales y Seguimiento 1-a-1 (8):** `perfiles_adherencia`, `planes_semanales`, `sesiones_plan_dual`, `checkins_adherencia`, `intervenciones_aplicadas`, `pesos_intervenciones_usuario`, `entrevistas_1a1`, `prescripciones_coach`
    - **Cumplimiento Legal AR y Auditoría de Seguridad (3):** `consentimientos_legales`, `solicitudes_arco_arrepentimiento`, `logs_seguridad_auditoria`
+   - **Autenticación Moderna, Biometría WebAuthn y Web Push (4 — Migración `006`):** `tokens_autenticacion`, `webauthn_credenciales`, `webauthn_desafios`, `push_suscripciones`
 
 ---
 
-## 2. Diagrama Entidad-Relación Completo (15 Tablas)
+## 2. Diagrama Entidad-Relación Completo (19 Tablas)
 
 ```mermaid
 erDiagram
@@ -40,6 +42,10 @@ erDiagram
     usuarios ||--o{ consentimientos_legales : "otorga consentimientos (CASCADE)"
     usuarios ||--o{ solicitudes_arco_arrepentimiento : "solicita ARCO (SET NULL)"
     usuarios ||--o{ logs_seguridad_auditoria : "actor auditado (SET NULL)"
+    usuarios ||--o{ tokens_autenticacion : "tokens SHA-256 (CASCADE)"
+    usuarios ||--o{ webauthn_credenciales : "passkeys FIDO2 (CASCADE)"
+    usuarios ||--o{ webauthn_desafios : "desafios efimeros (CASCADE)"
+    usuarios ||--o{ push_suscripciones : "suscripciones VAPID (CASCADE)"
 
     catalogo_barreras ||--o{ perfiles_adherencia : "barrera_predominante_id"
     catalogo_barreras ||--o{ checkins_adherencia : "barrera_id"
@@ -524,9 +530,16 @@ Bitácora persistente de incidentes y acciones críticas consultada por la Torre
 | `detalle_sanitizado` | `VARCHAR(500)` | Nullable | Resumen sanitizado (jamás guarda contraseñas ni tokens) |
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Timestamp UTC |
 
+### 3.16. Extensiones a `usuarios` y Nuevas Tablas (`006` — 29/11/2026 02:05 `GMT-3`)
+* **Columnas añadidas en `usuarios`:** `avatar_url TEXT` (avatar inclusivo `preset:<slug>` o foto WebP/JPEG/PNG `data:image/...`), `email_verificado BOOLEAN DEFAULT FALSE`, `email_verificado_en TIMESTAMPTZ`, `tema_ui VARCHAR(15) DEFAULT 'dark' CHECK (tema_ui IN ('dark','light'))`.
+* **`tokens_autenticacion`:** Almacena únicamente `token_hash` SHA-256 (`UNIQUE`) con tipo (`RESET_PASSWORD | VERIFY_EMAIL`), `expira_en` y uso único `usado_en`.
+* **`webauthn_credenciales`:** Guarda Passkeys FIDO2 (`credential_id UNIQUE`, `public_key_b64`, `counter`, `transports_json`, `nombre_dispositivo`, `ultimo_uso_en`).
+* **`webauthn_desafios`:** Desafíos efímeros de 5 minutos (`REGISTER | LOGIN`, `challenge UNIQUE`, `expira_en`, `usado_en`).
+* **`push_suscripciones`:** Endpoints VAPID Web Push (`endpoint UNIQUE`, `p256dh`, `auth`, `user_agent`, `activo`).
+
 ---
 
-## 4. Matriz de Índices Explícitos (14 Índices)
+## 4. Matriz de Índices Explícitos (18 Índices)
 
 | Índice | Tabla | Columnas / Predicado | Propósito de Rendimiento |
 | :--- | :--- | :--- | :--- |
@@ -544,16 +557,21 @@ Bitácora persistente de incidentes y acciones críticas consultada por la Torre
 | `idx_logs_seguridad_fecha` | `logs_seguridad_auditoria` | `(creado_en DESC, id DESC)` | Feed cronológico en Torre de Control `ADMIN` |
 | `idx_logs_seguridad_status` | `logs_seguridad_auditoria` | `(status_http, creado_en DESC)` | Ventana de métricas 24h (`401`/`403`/`429`/`5xx`) |
 | `idx_logs_seguridad_codigo` | `logs_seguridad_auditoria` | `(codigo_evento, creado_en DESC)` | Filtrado forense por tipo de evento |
+| `idx_tokens_auth_usuario_tipo` | `tokens_autenticacion` | `(usuario_id, tipo, creado_en DESC)` | Validación y caducidad de enlaces temporales |
+| `idx_webauthn_cred_usuario` | `webauthn_credenciales` | `(usuario_id)` | Búsqueda rápida de Passkeys por usuario |
+| `idx_webauthn_desafios_expira` | `webauthn_desafios` | `(expira_en)` | Control y purga de desafíos expirados |
+| `idx_push_suscripciones_usuario` | `push_suscripciones` | `(usuario_id, activo)` | Envío dirigido de notificaciones Web Push |
 
 ---
 
 ## 5. Seguridad, Políticas RLS y Cascada Legal ARCO
 
-### 5.1. Matriz de Row Level Security (`15/15` Tablas)
-La Torre de Control `ADMIN` audita en vivo `pg_tables WHERE schemaname = 'public'` verificando `rowsecurity = TRUE` en las 15 tablas:
+### 5.1. Matriz de Row Level Security (`19/19` Tablas)
+La Torre de Control `ADMIN` audita en vivo `pg_tables WHERE schemaname = 'public'` verificando `rowsecurity = TRUE` en las 19 tablas:
 - **Migración `001` (12 tablas):** `usuarios`, `catalogo_barreras`, `catalogo_intervenciones`, `perfiles_adherencia`, `planes_semanales`, `sesiones_plan_dual`, `checkins_adherencia`, `intervenciones_aplicadas`, `pesos_intervenciones_usuario`, `entrevistas_1a1`, `prescripciones_coach`, `app_metadata`.
 - **Migración `003` (2 tablas):** `consentimientos_legales`, `solicitudes_arco_arrepentimiento`.
 - **Migración `004` (1 tabla):** `logs_seguridad_auditoria`.
+- **Migración `006` (4 tablas):** `tokens_autenticacion`, `webauthn_credenciales`, `webauthn_desafios`, `push_suscripciones`.
 
 ### 5.2. Flujo de Supresión Definitiva ARCO (`DELETE /api/legal/my-account`)
 
@@ -575,5 +593,6 @@ flowchart LR
 | 2 | [`003_legal_compliance_arco.sql`](../backend/sql/003_legal_compliance_arco.sql) | `consentimientos_legales`, `solicitudes_arco_arrepentimiento` + RLS | Incluido en `db:migrate` |
 | 3 | [`004_admin_security_audit.sql`](../backend/sql/004_admin_security_audit.sql) | `logs_seguridad_auditoria` + 3 índices + RLS | Incluido en `db:migrate` |
 | 4 | [`005_security_hardening_tokens.sql`](../backend/sql/005_security_hardening_tokens.sql) | `token_version` en `usuarios` para revocación inmediata de JWT | Incluido en `db:migrate` |
-| 5 | [`002_seed_demo_data.sql`](../backend/sql/002_seed_demo_data.sql) | Semilla idempotente (`B1..B5`, `INT-01..07`, 5 cuentas demo, 10 sesiones, 13 check-ins) | `npm.cmd --prefix backend run db:seed` |
-| 6 | `ensureAdmin.js` | Provisiona/verifica cuenta privada `ADMIN` desde `.env` | `npm.cmd --prefix backend run db:admin` |
+| 5 | [`006_wave1_auth_profile_push_admin.sql`](../backend/sql/006_wave1_auth_profile_push_admin.sql) | Perfil/avatar/tema + 4 tablas (`tokens_autenticacion`, `webauthn_*`, `push_suscripciones`) + RLS | Incluido en `db:migrate` |
+| 6 | [`002_seed_demo_data.sql`](../backend/sql/002_seed_demo_data.sql) | Semilla idempotente (`B1..B5`, `INT-01..07`, 5 cuentas demo, 10 sesiones, 13 check-ins) | `npm.cmd --prefix backend run db:seed` |
+| 7 | `ensureAdmin.js` | Provisiona/verifica cuenta privada `ADMIN` desde `.env` | `npm.cmd --prefix backend run db:admin` |

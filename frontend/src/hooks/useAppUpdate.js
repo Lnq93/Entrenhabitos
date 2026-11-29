@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const DEFERRED_KEY = 'entrenhabitos_deferred_build';
 
 /* global __APP_BUILD_ID__, __APP_VERSION__ */
-const CURRENT_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.4.0';
+const CURRENT_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.5.0';
 const CURRENT_BUILD_ID = typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
 
 function isBuildDeferred(buildId) {
@@ -19,16 +19,18 @@ export function useAppUpdate() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [availableBuildId, setAvailableBuildId] = useState('');
   const [availableVersion, setAvailableVersion] = useState('');
+  const [availableNotes, setAvailableNotes] = useState('');
   const [applying, setApplying] = useState(false);
   const waitingWorkerRef = useRef(null);
   const registrationRef = useRef(null);
   const reloadingRef = useRef(false);
 
-  const revealUpdate = useCallback((remoteBuildId, remoteVersion = '') => {
+  const revealUpdate = useCallback((remoteBuildId, remoteVersion = '', remoteNotes = '') => {
     const candidateId = remoteBuildId || 'sw-waiting';
     if (isBuildDeferred(candidateId)) return;
     setAvailableBuildId(candidateId);
     if (remoteVersion) setAvailableVersion(remoteVersion);
+    if (remoteNotes) setAvailableNotes(remoteNotes);
     setUpdateAvailable(true);
   }, []);
 
@@ -51,7 +53,7 @@ export function useAppUpdate() {
               // Ignorar
             }
           }
-          revealUpdate(info.buildId, info.version || '');
+          revealUpdate(info.buildId, info.version || '', info.releaseNotes || '');
         }
       }
     } catch {
@@ -123,8 +125,14 @@ export function useAppUpdate() {
 
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        checkNow();
+      }
+    }, 300_000);
 
     return () => {
+      window.clearInterval(intervalId);
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       if (controllerHandler && 'serviceWorker' in navigator) {
@@ -176,6 +184,7 @@ export function useAppUpdate() {
     currentBuildId: CURRENT_BUILD_ID,
     availableBuildId,
     availableVersion,
+    availableNotes,
     applying,
     applyUpdate,
     deferUpdate,

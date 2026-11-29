@@ -8,7 +8,7 @@
   3. **Capa de Gestión y Gobernanza (R3)**: WBS de 4 niveles, Roadmap en 3 fases, Matriz de 8 riesgos críticos con mitigaciones, Sistema integral de KPIs en 3 capas.
   4. **Capa de Software / Prototipo Interactivo (R4)**: Frontend Zero-Build Vanilla ES6+ reactivo, interfaz "Athletic Precision" (Slate oscuro, Lima, Ámbar, Coral), sincronización bidireccional inmediata Alumno/Coach vía LocalStorage reactivo (`CustomEvent` + `storage` listener), 4 perfiles arquetípicos demo.
   5. **Capa de Verificación Automatizada (E2E & Tiers 1-5)**: Suite de pruebas programáticas nativas en Node 24 (`node:test` y `node:assert`) sin dependencias npm, ejecutable con `node tests/e2e_verification.mjs`.
-  6. **Capa Productiva Full-Stack + Cumplimiento Legal AR + Torre ADMIN + Hardening OWASP (Fases 1-3 & R8–R11)**: API Node.js/Express + PostgreSQL (Supabase Cloud `15` tablas con RLS, migraciones `001`, `003`, `004` y `005`), Web App PWA React+Vite+Tailwind desplegada en `https://entrenhabitos-app.netlify.app` (`netlify/functions/api.mjs`), Centro de Confianza ARCO / Ley 25.326, consola privada `AdminShell`, aviso de actualización PWA («Instalar ahora / Luego»), suite defensiva de seguridad `security.audit.test.mjs` y reporte `R11`.
+  6. **Capa Productiva Full-Stack + Cumplimiento Legal AR + Torre ADMIN + Hardening OWASP + Oleada 1 `v2.5.0` (Actualizado Domingo 29/11/2026 02:05 `GMT-3`)**: API Node.js/Express + PostgreSQL (Supabase Cloud `19` tablas con `19/19` RLS, migraciones `001`–`006`), Web App PWA React+Vite+Tailwind `v2.5.0` desplegada en `https://entrenhabitos-app.netlify.app` (`netlify/functions/api.mjs` + `daily-audit.mjs`), simplificación visual y animaciones GPU ligeras, 20 avatares inclusivos + foto WebP, Modo Claro/Oscuro, calendario `.ics`/Google, Timer Versión Mínima, Día Comodín 1-toque, cola offline IndexedDB, Biometría WebAuthn, Web Push VAPID, Reportes Ejecutivos `ADMIN` y suite `security.audit.test.mjs` (`12/12` PASS).
 
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |
@@ -46,6 +46,7 @@
 | M9 | Proceso 1 Legal AR + Centro de Confianza ARCO (R9) | Migración `003`, `/api/legal/*`, consentimientos obligatorios, `TrustCenterModal.jsx` (FAQ/ARCO/Arrepentimiento) y adaptación móvil | M8 | COMPLETED |
 | M10 | Proceso 2 `ADMIN`, Aviso PWA y Trazabilidad Visual (R10) | Migración `004`, `AdminShell.jsx`, `useAppUpdate.js` + `UpdatePromptBanner.jsx`, `R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md` y visualizador HTML | M9 | COMPLETED |
 | M11 | Arquitectura BD + Auditoría Local y Hardening Seguridad (R11) | `ARQUITECTURA_BASE_DE_DATOS.md`, Migración `005` (`token_version`), remediación `SEC-01..10`, suite `security.audit.test.mjs` y reporte `R11` | M10 | COMPLETED |
+| M12 | Oleada 1 `v2.5.0` + Simplificación UX + Trazabilidad Retroactiva (29/11/2026 02:05 `GMT-3`) | Migración `006` (`19/19` RLS), WebAuthn, Push VAPID, avatares inclusivos + WebP, `.ics`/Google, Timer, Comodín 1-toque, Offline IndexedDB, Modo Claro, Admin Reportes + `daily-audit.mjs` y `HISTORIAL_CAMBIOS_DETALLADO.md` | M11 | COMPLETED |
 
 ## Interface Contracts
 ### AppState ↔ UI Views (Alumno / Coach)

@@ -205,7 +205,8 @@ export async function updatePrivacyPreferences(
 
 export async function exportMyPersonalData(db, userId) {
   const userRes = await db.query(
-    `SELECT id, codigo_externo, nombre, email, rol, edad, profesion, avatar, coach_asignado_id, es_demo, activo, creado_en, actualizado_en
+    `SELECT id, codigo_externo, nombre, email, rol, edad, profesion, avatar, avatar_url, tema_ui,
+            email_verificado, coach_asignado_id, es_demo, activo, creado_en, actualizado_en
      FROM usuarios
      WHERE id = $1 AND activo = TRUE`,
     [userId]

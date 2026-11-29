@@ -70,12 +70,49 @@ export const login = (credentials) =>
 export const register = (data) =>
   apiRequest('/api/auth/register', { method: 'POST', body: data, token: '' });
 export const getMe = () => apiRequest('/api/auth/me');
+export const updateMyProfile = (payload) =>
+  apiRequest('/api/auth/me/profile', { method: 'PATCH', body: payload });
+export const changeMyPassword = (payload) =>
+  apiRequest('/api/auth/me/password', { method: 'PATCH', body: payload });
+export const logoutAllSessions = (keepCurrent = true) =>
+  apiRequest('/api/auth/me/logout-all', { method: 'POST', body: { keepCurrent } });
+export const forgotPassword = (email) =>
+  apiRequest('/api/auth/forgot-password', { method: 'POST', body: { email }, token: '' });
+export const resetPassword = (payload) =>
+  apiRequest('/api/auth/reset-password', { method: 'POST', body: payload, token: '' });
+export const verifyEmail = (token) =>
+  apiRequest('/api/auth/verify-email', { method: 'POST', body: { token }, token: '' });
+export const resendVerification = () =>
+  apiRequest('/api/auth/resend-verification', { method: 'POST' });
+
+export const listWebAuthnCredentials = () => apiRequest('/api/auth/webauthn/credentials');
+export const getWebAuthnRegisterOptions = () =>
+  apiRequest('/api/auth/webauthn/register/options', { method: 'POST', body: {} });
+export const verifyWebAuthnRegister = (payload) =>
+  apiRequest('/api/auth/webauthn/register/verify', { method: 'POST', body: payload });
+export const deleteWebAuthnCredential = (id) =>
+  apiRequest(`/api/auth/webauthn/credentials/${id}`, { method: 'DELETE' });
+export const getWebAuthnLoginOptions = (email = '') =>
+  apiRequest('/api/auth/webauthn/login/options', { method: 'POST', body: email ? { email } : {}, token: '' });
+export const verifyWebAuthnLogin = (payload) =>
+  apiRequest('/api/auth/webauthn/login/verify', { method: 'POST', body: payload, token: '' });
+
+export const getVapidPublicKey = () => apiRequest('/api/push/vapid-public-key', { token: '' });
+export const getPushStatus = () => apiRequest('/api/push/status');
+export const subscribePush = (payload) => apiRequest('/api/push/subscribe', { method: 'POST', body: payload });
+export const unsubscribePush = (endpoint = '') =>
+  apiRequest('/api/push/subscribe', { method: 'DELETE', body: endpoint ? { endpoint } : {} });
 
 export const getStudentSummary = (studentId) => apiRequest(`/api/students/${studentId}/summary`);
 export const submitOnboarding = (studentId, answers) =>
   apiRequest(`/api/students/${studentId}/onboarding`, { method: 'POST', body: answers });
 export const updateStudentPlan = (studentId, plan) =>
   apiRequest(`/api/students/${studentId}/plan`, { method: 'PUT', body: plan });
+export const movePlanToWildcard = (studentId, fromOrdenDia = null) =>
+  apiRequest(`/api/students/${studentId}/plan/move-to-wildcard`, {
+    method: 'POST',
+    body: fromOrdenDia ? { fromOrdenDia } : {}
+  });
 export const submitCheckIn = (studentId, checkIn) =>
   apiRequest(`/api/students/${studentId}/checkins`, { method: 'POST', body: checkIn });
 export const sendInterventionFeedback = (studentId, appliedId, feedback) =>
@@ -131,3 +168,25 @@ export const updateAdminLegalRequest = (requestId, payload) =>
   apiRequest(`/api/admin/legal-requests/${requestId}`, { method: 'PATCH', body: payload });
 export const changeAdminPassword = (payload) =>
   apiRequest('/api/admin/me/password', { method: 'PATCH', body: payload });
+export const getAdminExecutiveReport = () => apiRequest('/api/admin/executive-report');
+export const getAdminUsers = () => apiRequest('/api/admin/users');
+export const revokeAdminUserSessions = (userId) =>
+  apiRequest(`/api/admin/users/${userId}/revoke-sessions`, { method: 'POST', body: {} });
+export const assignAdminUserCoach = (userId, coachId) =>
+  apiRequest(`/api/admin/users/${userId}/coach`, { method: 'PATCH', body: { coachId } });
+export const updateAdminUserStatus = (userId, activo) =>
+  apiRequest(`/api/admin/users/${userId}/status`, { method: 'PATCH', body: { activo } });
+export async function downloadAdminReport(format = 'json') {
+  const token = getStoredToken();
+  const res = await fetch(`/api/admin/export-report?format=${encodeURIComponent(format)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  });
+  if (!res.ok) {
+    throw new Error(`No se pudo descargar el reporte (${res.status})`);
+  }
+  const text = await res.text();
+  return {
+    text,
+    filename: `entrenhabitos-reporte-${new Date().toISOString().slice(0, 10)}.${format === 'csv' ? 'csv' : 'json'}`
+  };
+}

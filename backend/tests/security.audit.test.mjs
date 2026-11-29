@@ -56,6 +56,7 @@ test.before(async () => {
     '003_legal_compliance_arco.sql',
     '004_admin_security_audit.sql',
     '005_security_hardening_tokens.sql',
+    '006_wave1_auth_profile_push_admin.sql',
     '002_seed_demo_data.sql'
   ]) {
     const sql = await fs.readFile(path.join(sqlDir, sqlFile), 'utf8');
@@ -662,5 +663,57 @@ test('Auditoría XSS: Persistencia segura de payloads XSS sin ejecucion + 0 sink
   }
 
   assert.deepEqual(dangerousHits, []);
+});
+
+test('SEC-11..14: Rechazo avatar SVG/XSS, anti-enumeracion forgot-password y RBAC en endpoints ejecutivos Admin', async () => {
+  const martinLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { codigoExterno: 'alumno_martin' }
+  });
+  const coachLogin = await apiFetch('/api/auth/demo-login', {
+    method: 'POST',
+    body: { codigoExterno: 'coach_mariano' }
+  });
+  const martinToken = martinLogin.data.token;
+  const coachToken = coachLogin.data.token;
+
+  // Rechazo de SVG malicioso en avatarUrl
+  const svgAvatarRes = await apiFetch('/api/auth/me/profile', {
+    method: 'PATCH',
+    token: martinToken,
+    body: { avatarUrl: 'data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+' }
+  });
+  assert.equal(svgAvatarRes.status, 400);
+  assert.equal(svgAvatarRes.data.error.code, 'INVALID_AVATAR');
+
+  // Rechazo de URL externa arbitraria en avatarUrl
+  const extAvatarRes = await apiFetch('/api/auth/me/profile', {
+    method: 'PATCH',
+    token: martinToken,
+    body: { avatarUrl: 'https://evil.example/tracker.png' }
+  });
+  assert.equal(extAvatarRes.status, 400);
+
+  // Anti-enumeracion identica en forgot-password
+  const unknownForgot = await apiFetch('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email: 'inexistente_12345@example.com' }
+  });
+  const knownForgot = await apiFetch('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email: 'martin@entrenhabitos.app' }
+  });
+  assert.equal(unknownForgot.status, 200);
+  assert.equal(knownForgot.status, 200);
+  assert.equal(unknownForgot.data.message, knownForgot.data.message);
+  assert.equal('token' in knownForgot.data, false);
+
+  // RBAC estricto 403 en nuevos endpoints ejecutivos Admin
+  for (const pathUrl of ['/api/admin/executive-report', '/api/admin/users', '/api/admin/export-report']) {
+    const rStudent = await apiFetch(pathUrl, { token: martinToken });
+    const rCoach = await apiFetch(pathUrl, { token: coachToken });
+    assert.equal(rStudent.status, 403);
+    assert.equal(rCoach.status, 403);
+  }
 });
 

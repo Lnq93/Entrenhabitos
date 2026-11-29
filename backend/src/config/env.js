@@ -74,6 +74,13 @@ export function getConfig() {
     netlifyDeployPrimeUrl: readEnv('DEPLOY_PRIME_URL') || '',
     adminEmail: readEnv('ADMIN_EMAIL') || 'admin@entrenhabitos.app',
     adminPassword: readEnv('ADMIN_PASSWORD') || '',
-    adminName: readEnv('ADMIN_NAME') || 'Administrador Entrenhabitos'
+    adminName: readEnv('ADMIN_NAME') || 'Administrador Entrenhabitos',
+    publicAppUrl: readEnv('PUBLIC_APP_URL') || readEnv('URL') || 'https://entrenhabitos-app.netlify.app',
+    emailProvider: (readEnv('EMAIL_PROVIDER') || 'disabled').toLowerCase(),
+    resendApiKey: readEnv('RESEND_API_KEY') || '',
+    emailFrom: readEnv('EMAIL_FROM') || 'Entrenhabitos <no-reply@entrenhabitos.app>',
+    vapidPublicKey: readEnv('VAPID_PUBLIC_KEY') || '',
+    vapidPrivateKey: readEnv('VAPID_PRIVATE_KEY') || '',
+    vapidSubject: readEnv('VAPID_SUBJECT') || 'mailto:soporte@entrenhabitos.app'
   };
 }

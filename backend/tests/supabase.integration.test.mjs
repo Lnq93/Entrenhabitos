@@ -294,7 +294,7 @@ test('4. Cleanup en cascada deja la base Supabase limpia y verifica aislamiento 
     const tel = await apiFetch('/api/admin/telemetry', { token: adminLogin.data.token });
     assert.equal(tel.status, 200);
     assert.equal(tel.data.rlsStatus.todasProtegidas, true);
-    assert.ok(tel.data.rlsStatus.totalTablas >= 15);
+    assert.ok(tel.data.rlsStatus.totalTablas >= 19);
 
     const logs = await apiFetch('/api/admin/security-logs?limit=10', { token: adminLogin.data.token });
     assert.equal(logs.status, 200);
