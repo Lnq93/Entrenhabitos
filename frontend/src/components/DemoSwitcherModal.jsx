@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, ArrowRightLeft, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useAnimatedOpen } from '../hooks/useAnimatedOpen.js';
 import { AvatarDisplay } from './AvatarDisplay.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
 
@@ -8,8 +9,9 @@ export function DemoSwitcherModal({ open, onClose }) {
   const { demoAccounts, user, switchDemoAccount } = useAuth();
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
+  const { rendered, backdropClass, sheetClass } = useAnimatedOpen(open, 200);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const handleSelect = async (codigoExterno) => {
     setBusyId(codigoExterno);
@@ -26,11 +28,11 @@ export function DemoSwitcherModal({ open, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center md:p-4"
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm md:items-center md:p-4 ${backdropClass}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-t-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl md:rounded-2xl animate-fade-up safe-bottom"
+        className={`w-full max-w-lg rounded-t-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl md:rounded-2xl safe-bottom ${sheetClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -49,7 +51,7 @@ export function DemoSwitcherModal({ open, onClose }) {
         </div>
 
         <p className="mb-4 text-xs text-slate-400">
-          Cambia instantáneamente entre la Vista del Coach y los 4 alumnos para probar prescripciones e intervenciones en tiempo real.
+          Cambiá entre la Vista del Coach y los 4 alumnos para probar intervenciones en tiempo real.
         </p>
 
         {error && (
@@ -67,7 +69,7 @@ export function DemoSwitcherModal({ open, onClose }) {
                 type="button"
                 disabled={busyId !== ''}
                 onClick={() => handleSelect(acc.codigoExterno)}
-                className={`w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                className={`group w-full flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
                   isActive
                     ? 'border-lime-400/60 bg-lime-500/10'
                     : 'border-slate-700/80 bg-slate-800/60 hover:border-slate-500 hover:bg-slate-800'
@@ -79,6 +81,7 @@ export function DemoSwitcherModal({ open, onClose }) {
                     avatar={acc.avatar}
                     nombre={acc.nombre}
                     size="md"
+                    interactive
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

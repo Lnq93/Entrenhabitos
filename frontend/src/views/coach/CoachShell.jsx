@@ -18,8 +18,9 @@ import {
   updateCoachInterview
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useDirectionalTab } from '../../hooks/useDirectionalTab.js';
 import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
-import { DashboardSkeleton } from '../../components/Skeleton.jsx';
+import { DashboardSkeleton, DossierSkeleton } from '../../components/Skeleton.jsx';
 import { CoachDashboardView } from './CoachDashboardView.jsx';
 import { CoachDossierView } from './CoachDossierView.jsx';
 import { CoachScriptView } from './CoachScriptView.jsx';
@@ -34,11 +35,12 @@ const TABS = [
 
 export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfile }) {
   const { user, logout } = useAuth();
-  const [tab, setTab] = useState('semaforo');
+  const { tab, selectTab, tabMotionClass } = useDirectionalTab(TABS, 'semaforo');
   const [dashboard, setDashboard] = useState(null);
   const [studentsList, setStudentsList] = useState([]);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [selectedDossier, setSelectedDossier] = useState(null);
+  const [dossierLoading, setDossierLoading] = useState(false);
   const [interviews, setInterviews] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [riskFilter, setRiskFilter] = useState('');
@@ -91,11 +93,14 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
     let active = true;
     const loadDossier = async () => {
       if (!selectedStudentId) return;
+      setDossierLoading(true);
       try {
         const data = await getStudentDossier(selectedStudentId);
         if (active) setSelectedDossier(data);
       } catch {
         if (active) setSelectedDossier(null);
+      } finally {
+        if (active) setDossierLoading(false);
       }
     };
     loadDossier();
@@ -107,7 +112,7 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
   const handleSelectStudent = (studentId, switchOnMobile = false) => {
     setSelectedStudentId(studentId);
     if (switchOnMobile && typeof window !== 'undefined' && window.innerWidth < 1024) {
-      setTab('dossier');
+      selectTab('dossier');
     }
   };
 
@@ -152,10 +157,10 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  onClick={() => selectTab(t.id)}
+                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
                     active
-                      ? 'bg-cyan-400/15 text-cyan-200 border border-cyan-400/30'
+                      ? 'bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 shadow-sm'
                       : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
                   }`}
                 >
@@ -180,7 +185,14 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
             onClick={onOpenProfile}
             className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-slate-900"
           >
-            <AvatarDisplay avatarUrl={user?.avatarUrl} avatar={user?.avatar} nombre={user?.nombre} size="sm" />
+            <AvatarDisplay
+              avatarUrl={user?.avatarUrl}
+              avatar={user?.avatar}
+              nombre={user?.nombre}
+              size="sm"
+              interactive
+              showFlexSalute
+            />
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-slate-100">{user?.nombre}</p>
               <p className="truncate text-[11px] text-cyan-300">Mi perfil y ajustes</p>
@@ -224,6 +236,8 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
                 avatar={user?.avatar}
                 nombre={user?.nombre}
                 size="sm"
+                interactive
+                showFlexSalute
                 className="md:hidden"
               />
               <div className="min-w-0">
@@ -279,8 +293,8 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`relative flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition ${
+                  onClick={() => selectTab(t.id)}
+                  className={`relative flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition-all duration-200 ${
                     active
                       ? 'text-cyan-300 border-cyan-400 bg-cyan-400/5'
                       : 'text-slate-400 border-transparent hover:text-slate-200'
@@ -305,13 +319,14 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
               {error}
             </div>
           ) : dashboard ? (
-            <>
+            <div key={tab} className={tabMotionClass}>
               {tab === 'semaforo' && (
                 <CoachDashboardView
                   dashboard={dashboard}
                   studentsList={studentsList}
                   selectedStudentId={selectedStudentId}
                   selectedDossier={selectedDossier}
+                  dossierLoading={dossierLoading}
                   searchQuery={searchQuery}
                   riskFilter={riskFilter}
                   onSearchChange={setSearchQuery}
@@ -320,12 +335,17 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
                   onApplyPrescription={handleApplyPrescription}
                 />
               )}
-              {tab === 'dossier' && (
-                <CoachDossierView
-                  dossier={selectedDossier}
-                  onApplyPrescription={handleApplyPrescription}
-                />
-              )}
+              {tab === 'dossier' &&
+                (dossierLoading && Number(selectedDossier?.alumno?.id) !== Number(selectedStudentId) ? (
+                  <DossierSkeleton />
+                ) : (
+                  <div key={selectedDossier?.alumno?.id || 'empty'} className="animate-fade-up">
+                    <CoachDossierView
+                      dossier={selectedDossier}
+                      onApplyPrescription={handleApplyPrescription}
+                    />
+                  </div>
+                ))}
               {tab === 'guion' && (
                 <CoachScriptView
                   studentsList={dashboard.alumnos || []}
@@ -341,7 +361,7 @@ export function CoachShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfil
                   onUpdateInterview={handleUpdateInterview}
                 />
               )}
-            </>
+            </div>
           ) : null}
         </main>
       </div>

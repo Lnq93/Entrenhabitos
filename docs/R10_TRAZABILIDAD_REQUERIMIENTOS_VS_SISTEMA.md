@@ -1,8 +1,8 @@
 # R10 — Trazabilidad Completa: Requerimientos del Cliente vs. Sistema Real + Guía Visual
 
 **Proyecto:** Entrenhábitos — Ecosistema de Adherencia y Seguimiento 1-a-1  
-**Versión de Sistema Documentada:** `v2.5.0` (Web App React PWA + API Express Serverless + PostgreSQL Supabase Cloud `19` tablas RLS)  
-**Última Actualización:** Domingo 29/11/2026 — 17:10 (`GMT-3`)  
+**Versión de Sistema Documentada:** `v2.6.0` (Web App React PWA + API Express Serverless + PostgreSQL Supabase Cloud `19` tablas RLS)  
+**Última Actualización:** Domingo 29/11/2026 — 18:20 (`GMT-3`)  
 **Guía Simple para el Cliente:** [`docs/PRESENTACION_Y_PREGUNTAS_CLIENTE.md`](PRESENTACION_Y_PREGUNTAS_CLIENTE.md)  
 **Complemento Interactivo (abrir en navegador):** [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html)
 

@@ -34,6 +34,7 @@ import {
   updateAdminUserStatus
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useDirectionalTab } from '../../hooks/useDirectionalTab.js';
 import { DashboardSkeleton } from '../../components/Skeleton.jsx';
 
 const TABS = [
@@ -64,7 +65,7 @@ export function AdminShell({
   onCheckUpdates
 }) {
   const { user, logout } = useAuth();
-  const [tab, setTab] = useState('telemetria');
+  const { tab, selectTab, tabMotionClass } = useDirectionalTab(TABS, 'telemetria');
   const [telemetry, setTelemetry] = useState(null);
   const [execReport, setExecReport] = useState(null);
   const [adminUsers, setAdminUsers] = useState([]);
@@ -278,8 +279,8 @@ export function AdminShell({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  onClick={() => selectTab(t.id)}
+                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
                     active
                       ? 'bg-violet-500/20 text-violet-200 border border-violet-400/40'
                       : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
@@ -385,8 +386,8 @@ export function AdminShell({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`relative flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition ${
+                  onClick={() => selectTab(t.id)}
+                  className={`relative flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition-all duration-200 ${
                     active
                       ? 'text-violet-300 border-violet-400 bg-violet-500/10'
                       : 'text-slate-400 border-transparent hover:text-slate-200'
@@ -411,7 +412,7 @@ export function AdminShell({
               {error}
             </div>
           ) : (
-            <>
+            <div key={tab} className={tabMotionClass}>
               {/* TAB 1: TELEMETRIA Y SALUD */}
               {tab === 'telemetria' && telemetry && (
                 <div className="space-y-5">
@@ -989,7 +990,7 @@ export function AdminShell({
                   </button>
                 </form>
               )}
-            </>
+            </div>
           )}
         </main>
       </div>

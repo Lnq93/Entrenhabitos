@@ -1,7 +1,7 @@
 # Bitácora Cronológica de Desarrollo y Continuidad — Entrenhábitos
 
 > Registro técnico y estratégico en tiempo real (`GMT-3` Argentina) que documenta decisiones de arquitectura, despliegues en nube, cumplimiento legal argentino y **lecciones verificadas listas para integrar en [`Guia_Ingenieria_IA`](../../Guia_Ingenieria_IA/README.md)**.  
-> **Última Actualización:** Domingo 29/11/2026 — 17:15 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
+> **Última Actualización:** Domingo 29/11/2026 — 18:20 (`GMT-3`) · **Versión Activa:** `v2.6.0`  
 > **Registro Forense Commit por Commit (retroactivo y actual):** Ver [`docs/HISTORIAL_CAMBIOS_DETALLADO.md`](HISTORIAL_CAMBIOS_DETALLADO.md).
 
 ---
@@ -126,7 +126,10 @@ Se ejecutó de extremo a extremo todo el alcance que **no requería credenciales
    * **Proveedor de Correos Automáticos Postergado:** Como aún no se cuenta con dominio propio, se mantiene el modo diferido seguro sin envíos reales (`EMAIL_PROVIDER=disabled`), dejándolo como mejora futura para cuando exista dominio propio.
    * **Paquete de Presentación Sin Tecnicismos y Detalle 19/19 RLS:** Creada [`docs/PRESENTACION_Y_PREGUNTAS_CLIENTE.md`](PRESENTACION_Y_PREGUNTAS_CLIENTE.md), actualizado [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html) (`v2.5.0`, con pestaña Borrador↔App, 19 Tablas RLS y checklist interactivo de 14 preguntas) y ampliado el diccionario completo 1..19 en [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](ARQUITECTURA_BASE_DE_DATOS.md).
    * **Oleada 2 (Cuando avancemos a producción pública):** configurar `ADMIN_EMAIL` privado fuera de GitHub (`db:admin`), conectar dominio propio + proveedor de correo + llaves `VAPID_*` para Push y cron mail de `daily-audit.mjs`, definir login con Google, y evaluar la propuesta de Gamificación Anti-Culpa tras la reunión con el cliente.
-   * **Mejora Visual Solicitada en Curso (`29/11/2026` tarde):** Reemplazo de avatares SVG actuales por avatares inclusivos y elaborados con **DiceBear** + animación fitness de saludo/flexión de brazo, transiciones fluidas entre pantallas (`StudentShell`/`CoachShell`) y cambio suave Claro/Oscuro + análisis de 2–3 paletas de color distintivas para presentar opciones al cliente.
+   * **Mejora Visual Ejecutada (`v2.6.0` — 29/11/2026 · 18:20 `GMT-3`):**
+     * **Avatares DiceBear Inclusivos + Saludo Fitness:** Reemplazados los SVG manuales en `avatars.js` / `AvatarDisplay.jsx` por `@dicebear/core` + 5 estilos (`avataaars`, `micah`, `adventurer`, `lorelei`, `bottts`) con `20` presets curados + generador multi-estilo, renderizados en Data URI (`0` XSS) con animación CSS GPU de **saludo y flexión de bíceps**, más botones separados **Selfie** (`capture="user"`) y **Galería** en `ProfileModal.jsx`.
+     * **Fluidez Global de Navegación, Cargas y 404:** Hook `useDirectionalTab` (deslizamiento lateral direccional en `StudentShell`, `CoachShell`, `AdminShell`), `useAnimatedOpen` en modales, `<AppBootScreen />` + `<DossierSkeleton />` al cambiar de alumno en Coach, `<WelcomeGreetingBanner />` al ingresar o registrarse y vista **404** amigable en `App.jsx`.
+     * **5 Temas de Diseño No Genéricos + Transición Suave:** `dark` (*Noche Atlética*), `light` (*Día Minimal*), `cobalt` (*`@entrenhabitos` Cobalto & Oro*), `botanical` (*Salvia & Terracota*) y `obsidian` (*Grafito & Coral Eléctrico*), con `document.startViewTransition` circular y fallback CSS `.theme-transitioning` + migración `007_ui_themes_expansion.sql` en Supabase y PGlite.
 
 ---
 

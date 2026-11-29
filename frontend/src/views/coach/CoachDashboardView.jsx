@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search, Users, AlertTriangle, TrendingUp, CalendarClock } from 'lucide-react';
 import { RiskBadge } from '../../components/RiskBadge.jsx';
 import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
+import { DossierSkeleton } from '../../components/Skeleton.jsx';
 import { CoachDossierView } from './CoachDossierView.jsx';
 
 export function CoachDashboardView({
@@ -9,6 +10,7 @@ export function CoachDashboardView({
   studentsList,
   selectedStudentId,
   selectedDossier,
+  dossierLoading = false,
   searchQuery,
   riskFilter,
   onSearchChange,
@@ -114,7 +116,7 @@ export function CoachDashboardView({
                   key={st.id}
                   type="button"
                   onClick={() => onSelectStudent(st.id, true)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${
+                  className={`group w-full rounded-2xl border p-4 text-left transition-all duration-200 ${
                     selected
                       ? 'border-cyan-400 bg-cyan-950/25 shadow-lg'
                       : 'border-slate-800 bg-slate-900/90 hover:border-slate-600'
@@ -127,6 +129,7 @@ export function CoachDashboardView({
                         avatar={st.avatar}
                         nombre={st.nombre}
                         size="md"
+                        interactive
                       />
                       <div className="min-w-0">
                         <p className="font-bold text-sm text-white truncate">{st.nombre}</p>
@@ -155,10 +158,16 @@ export function CoachDashboardView({
 
         {/* Panel derecho en Escritorio con la Ficha 360 en vivo */}
         <div className="hidden lg:block lg:col-span-7">
-          <CoachDossierView
-            dossier={selectedDossier}
-            onApplyPrescription={onApplyPrescription}
-          />
+          {dossierLoading && Number(selectedDossier?.alumno?.id) !== Number(selectedStudentId) ? (
+            <DossierSkeleton />
+          ) : (
+            <div key={selectedDossier?.alumno?.id || 'empty'} className="animate-fade-up">
+              <CoachDossierView
+                dossier={selectedDossier}
+                onApplyPrescription={onApplyPrescription}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,11 +1,11 @@
 # Arquitectura Completa de Base de Datos — Entrenhábitos (PostgreSQL 17 / Supabase)
 
 **Proyecto:** Entrenhábitos — Plataforma de Adherencia y Formación de Hábitos en el Gimnasio  
-**Última Actualización:** Domingo 29/11/2026 — 17:10 (`GMT-3`) · Versión `v2.5.0`  
+**Última Actualización:** Domingo 29/11/2026 — 18:20 (`GMT-3`) · Versión `v2.6.0`  
 **Motor Productivo:** PostgreSQL 17 en Supabase Cloud (`sa-east-1`)  
 **Motor de Pruebas Locales:** PGlite en memoria (`@electric-sql/pglite`)  
 **Política de Seguridad:** Row Level Security (**RLS Fail-Closed**) habilitada en el **100% de las tablas (19/19)**  
-**Fuente de Verdad SQL:** [`backend/sql/`](../backend/sql/) (`001`, `003`, `004`, `005`, `006` + semilla idempotente `002`)
+**Fuente de Verdad SQL:** [`backend/sql/`](../backend/sql/) (`001`, `003`, `004`, `005`, `006`, `007` + semilla idempotente `002`)
 
 > [!IMPORTANT]
 > Este documento consolida y actualiza el diseño relacional productivo vigente de **19 tablas**, ampliando el esquema previo de 15 tablas y el borrador inicial de 9 tablas en [`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](./R6_ARQUITECTURA_TECNICA_REACT_SQL.md).
@@ -365,7 +365,7 @@ Fuente única de identidades (`ALUMNO`, `COACH`, `ADMIN`) y relación de cohorte
 | `avatar_url` | `TEXT` | Nullable | Avatar `preset:<slug>` o foto comprimida `data:image/(webp\|jpeg\|png);base64,...` (<70 KB — Mig. `006`) |
 | `email_verificado` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Estado de confirmación del correo electrónico (Mig. `006`) |
 | `email_verificado_en` | `TIMESTAMPTZ` | Nullable | Timestamp UTC de verificación de correo (Mig. `006`) |
-| `tema_ui` | `VARCHAR(15)` | `NOT NULL DEFAULT 'dark' CHECK (tema_ui IN ('dark','light'))` | Preferencia de apariencia sincronizada (Mig. `006`) |
+| `tema_ui` | `VARCHAR(15)` | `NOT NULL DEFAULT 'dark' CHECK (tema_ui IN ('dark','light','cobalt','botanical','obsidian'))` | Preferencia de apariencia sincronizada (Mig. `006` + `007`) |
 | `coach_asignado_id` | `INT` | `REFERENCES usuarios(id) ON DELETE SET NULL` | Coach responsable del alumno en la cohorte |
 | `es_demo` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Marca perfiles de prueba pública (nunca `ADMIN`) |
 | `activo` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | Bandera de cuenta activa |
@@ -724,5 +724,6 @@ flowchart LR
 | 3 | [`004_admin_security_audit.sql`](../backend/sql/004_admin_security_audit.sql) | `logs_seguridad_auditoria` + 3 índices + RLS | Incluido en `db:migrate` |
 | 4 | [`005_security_hardening_tokens.sql`](../backend/sql/005_security_hardening_tokens.sql) | `token_version` en `usuarios` para revocación inmediata de JWT | Incluido en `db:migrate` |
 | 5 | [`006_wave1_auth_profile_push_admin.sql`](../backend/sql/006_wave1_auth_profile_push_admin.sql) | Perfil/avatar/tema + 4 tablas (`tokens_autenticacion`, `webauthn_*`, `push_suscripciones`) + RLS | Incluido en `db:migrate` |
-| 6 | [`002_seed_demo_data.sql`](../backend/sql/002_seed_demo_data.sql) | Semilla idempotente (`B1..B5`, `INT-01..07`, 5 cuentas demo, 10 sesiones, 13 check-ins) | `npm.cmd --prefix backend run db:seed` |
-| 7 | `ensureAdmin.js` | Provisiona/verifica cuenta privada `ADMIN` desde `.env` | `npm.cmd --prefix backend run db:admin` |
+| 6 | [`007_ui_themes_expansion.sql`](../backend/sql/007_ui_themes_expansion.sql) | Amplía `chk_usuarios_tema_ui` a 5 paletas (`dark`, `light`, `cobalt`, `botanical`, `obsidian`) | Incluido en `db:migrate` |
+| 7 | [`002_seed_demo_data.sql`](../backend/sql/002_seed_demo_data.sql) | Semilla idempotente (`B1..B5`, `INT-01..07`, 5 cuentas demo, 10 sesiones, 13 check-ins) | `npm.cmd --prefix backend run db:seed` |
+| 8 | `ensureAdmin.js` | Provisiona/verifica cuenta privada `ADMIN` desde `.env` | `npm.cmd --prefix backend run db:admin` |

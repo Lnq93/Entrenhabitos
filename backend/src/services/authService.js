@@ -10,7 +10,7 @@ import { getEmailTransportStatus, sendTransactionalEmail } from './emailService.
 // Hash precalculado para igualar tiempos scrypt cuando el correo no existe
 const DUMMY_PASSWORD_HASH = hashPassword('entrenhabitos_timing_shield_dummy_secret_2026');
 
-const PRESET_AVATAR_RE = /^preset:[a-z0-9_-]{2,32}$/;
+const PRESET_AVATAR_RE = /^preset:[a-z0-9_-]{2,40}$/;
 const DATA_IMAGE_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/i;
 
 export function validateAvatarUrl(rawUrl) {

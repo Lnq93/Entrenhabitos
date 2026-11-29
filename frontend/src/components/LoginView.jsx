@@ -13,7 +13,8 @@ import {
   EyeOff,
   Fingerprint,
   KeyRound,
-  CheckCircle2
+  CheckCircle2,
+  Palette
 } from 'lucide-react';
 import {
   forgotPassword,
@@ -23,6 +24,7 @@ import {
   verifyWebAuthnLogin
 } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { UI_THEMES } from '../data/themes.js';
 import { AvatarDisplay } from './AvatarDisplay.jsx';
 import { RiskBadge } from './RiskBadge.jsx';
 import { isWebAuthnSupported, startPasskeyAuthentication } from '../utils/webauthnClient.js';
@@ -38,7 +40,7 @@ function passwordStrength(pwd = '') {
   return { label: 'Fuerte', bar: 'bg-lime-400 w-full' };
 }
 
-export function LoginView({ onOpenTrustCenter }) {
+export function LoginView({ onOpenTrustCenter, theme = 'dark', onChangeTheme }) {
   const { demoAccounts, switchDemoAccount, login, register, applyAuthSession } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot' | 'reset'
   const [email, setEmail] = useState('coach@entrenhabitos.app');
@@ -148,9 +150,34 @@ export function LoginView({ onOpenTrustCenter }) {
         {/* Columna Izquierda: Propuesta breve + Demo 1-clic */}
         <div className="lg:col-span-7 space-y-5 animate-fade-up">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-lime-500/30 bg-lime-500/10 px-3 py-1 text-xs font-semibold text-lime-300 mb-3">
-              <Zap className="h-3.5 w-3.5" />
-              Entrenhábitos
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-lime-500/30 bg-lime-500/10 px-3 py-1 text-xs font-semibold text-lime-300">
+                <Zap className="h-3.5 w-3.5" />
+                Entrenhábitos
+              </div>
+              {onChangeTheme && (
+                <div className="inline-flex items-center gap-1 rounded-full border border-slate-800 bg-slate-950/70 px-2 py-1" title="Probar paletas de color">
+                  <Palette className="h-3.5 w-3.5 text-slate-400 mr-0.5" />
+                  {UI_THEMES.map((t) => {
+                    const active = theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={(e) => onChangeTheme(t.id, e)}
+                        title={`${t.name}: ${t.tagline}`}
+                        aria-label={`Tema ${t.name}`}
+                        className={`h-4 w-4 rounded-full border transition ${
+                          active ? 'scale-125 border-white ring-2 ring-lime-400/60' : 'border-white/30 opacity-80 hover:opacity-100'
+                        }`}
+                        style={{
+                          background: `linear-gradient(135deg, ${t.swatches[0]} 45%, ${t.swatches[2]} 55%)`
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
               Sostené tu hábito sin culpa
@@ -190,6 +217,7 @@ export function LoginView({ onOpenTrustCenter }) {
                       avatar={acc.avatar}
                       nombre={acc.nombre}
                       size="md"
+                      interactive
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">

@@ -16,7 +16,9 @@ import {
   Download,
   RefreshCw,
   CheckCircle2,
-  MailCheck
+  MailCheck,
+  Sparkles,
+  ImagePlus
 } from 'lucide-react';
 import {
   changeMyPassword,
@@ -33,12 +35,18 @@ import {
   verifyWebAuthnRegister
 } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { INCLUSIVE_AVATARS } from '../data/avatars.js';
+import {
+  DICEBEAR_STYLES,
+  INCLUSIVE_AVATARS,
+  createCustomDiceBearPreset
+} from '../data/avatars.js';
+import { UI_THEMES } from '../data/themes.js';
 import { AvatarDisplay, PresetAvatarSvg } from './AvatarDisplay.jsx';
 import { compressProfileImage } from '../utils/imageCompress.js';
 import { isWebAuthnSupported, startPasskeyRegistration } from '../utils/webauthnClient.js';
 import { isPushSupported, subscribeBrowserPush, unsubscribeBrowserPush } from '../utils/pushClient.js';
 import { usePwaInstall } from '../hooks/usePwaInstall.js';
+import { useAnimatedOpen } from '../hooks/useAnimatedOpen.js';
 
 function passwordStrengthLabel(pwd = '') {
   if (!pwd) return null;
@@ -68,8 +76,10 @@ export function ProfileModal({
   const [edad, setEdad] = useState('');
   const [profesion, setProfesion] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [greetKey, setGreetKey] = useState(1);
   const [profileBusy, setProfileBusy] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
+  const { rendered, backdropClass, sheetClass } = useAnimatedOpen(open, 200);
 
   // Cuenta / clave / biometria
   const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
@@ -112,7 +122,7 @@ export function ProfileModal({
     loadDeviceExtras();
   }, [loadDeviceExtras]);
 
-  if (!open || !user) return null;
+  if (!rendered || !user) return null;
 
   const strength = passwordStrengthLabel(pwdForm.newPassword);
 
@@ -123,10 +133,17 @@ export function ProfileModal({
     try {
       const webpDataUrl = await compressProfileImage(file, 200);
       setAvatarUrl(webpDataUrl);
-      setFeedback({ type: 'ok', text: 'Foto lista. Tocá "Guardar" para aplicarla.' });
+      setGreetKey((k) => k + 1);
+      setFeedback({ type: 'ok', text: 'Foto lista. Tocá "Guardar perfil" para aplicarla.' });
     } catch (err) {
       setFeedback({ type: 'error', text: err.message || 'No se pudo procesar la foto.' });
     }
+  };
+
+  const handleDiceBearRoll = (styleKey) => {
+    const token = createCustomDiceBearPreset(styleKey);
+    setAvatarUrl(token);
+    setGreetKey((k) => k + 1);
   };
 
   const handleSaveProfile = async (e) => {
@@ -149,8 +166,8 @@ export function ProfileModal({
     }
   };
 
-  const handleThemeSelect = async (nextTheme) => {
-    onChangeTheme?.(nextTheme);
+  const handleThemeSelect = async (nextTheme, sourceEvent = null) => {
+    onChangeTheme?.(nextTheme, sourceEvent);
     try {
       const res = await updateMyProfile({ temaUi: nextTheme });
       updateLocalSession({ user: res.user });
@@ -283,17 +300,25 @@ export function ProfileModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/75 backdrop-blur-sm md:p-4"
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/75 backdrop-blur-sm md:p-4 ${backdropClass}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl max-h-[90dvh] flex flex-col rounded-t-2xl md:rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl animate-fade-up safe-bottom"
+        className={`w-full max-w-xl max-h-[90dvh] flex flex-col rounded-t-2xl md:rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl safe-bottom ${sheetClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecera simple */}
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div className="flex items-center gap-3 min-w-0">
-            <AvatarDisplay avatarUrl={avatarUrl} avatar={user.avatar} nombre={user.nombre} size="md" />
+            <AvatarDisplay
+              avatarUrl={avatarUrl}
+              avatar={user.avatar}
+              nombre={user.nombre}
+              size="md"
+              interactive
+              showFlexSalute
+              greetKey={greetKey}
+            />
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-white truncate">{user.nombre}</h2>
               <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
@@ -354,20 +379,46 @@ export function ProfileModal({
           )}
 
           {tab === 'perfil' && (
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              {/* Foto + Quitar */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+            <form key="tab-perfil" onSubmit={handleSaveProfile} className="space-y-4 animate-tab-next">
+              {/* Foto + Selfie + Saludo */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
                 <div className="flex items-center gap-3">
-                  <AvatarDisplay avatarUrl={avatarUrl} avatar={user.avatar} nombre={nombre} size="lg" />
+                  <button
+                    type="button"
+                    onClick={() => setGreetKey((k) => k + 1)}
+                    className="rounded-full focus:outline-none"
+                    title="Tocá para repetir saludo fitness"
+                  >
+                    <AvatarDisplay
+                      avatarUrl={avatarUrl}
+                      avatar={user.avatar}
+                      nombre={nombre}
+                      size="lg"
+                      interactive
+                      showFlexSalute
+                      greetKey={greetKey}
+                    />
+                  </button>
                   <div>
-                    <p className="text-xs font-bold text-white">Tu imagen</p>
-                    <p className="text-[11px] text-slate-400">Subí una foto o elegí un avatar abajo.</p>
+                    <p className="text-xs font-bold text-white">Tu avatar o foto</p>
+                    <p className="text-[11px] text-slate-400">Tocá tu avatar para verlo saludar o subí una foto.</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs font-bold text-slate-100 hover:border-lime-400">
+                <div className="flex items-center gap-1.5">
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded-xl bg-slate-800 border border-slate-700 px-2.5 py-2 text-xs font-bold text-slate-100 hover:border-lime-400">
                     <Camera className="h-3.5 w-3.5 text-lime-400" />
-                    Foto
+                    Selfie
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="user"
+                      onChange={handlePhotoSelect}
+                      className="hidden"
+                    />
+                  </label>
+                  <label className="cursor-pointer inline-flex items-center gap-1 rounded-xl bg-slate-800 border border-slate-700 px-2.5 py-2 text-xs font-bold text-slate-100 hover:border-cyan-400">
+                    <ImagePlus className="h-3.5 w-3.5 text-cyan-400" />
+                    Galería
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -388,9 +439,25 @@ export function ProfileModal({
                 </div>
               </div>
 
-              {/* Grilla 20 avatares inclusivos */}
-              <div>
-                <p className="text-xs font-bold text-slate-300 mb-2">Avatares</p>
+              {/* Generador instantaneo DiceBear + Grilla 20 avatares inclusivos */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-300">Avatares inclusivos DiceBear</p>
+                  <div className="flex flex-wrap gap-1">
+                    {Object.values(DICEBEAR_STYLES).map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => handleDiceBearRoll(st.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[10px] font-bold text-slate-200 hover:border-lime-400"
+                        title={`Crear avatar aleatorio estilo ${st.label}`}
+                      >
+                        <Sparkles className="h-2.5 w-2.5 text-lime-400" />
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
                   {INCLUSIVE_AVATARS.map((item) => {
                     const value = `preset:${item.id}`;
@@ -399,12 +466,15 @@ export function ProfileModal({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setAvatarUrl(value)}
+                        onClick={() => {
+                          setAvatarUrl(value);
+                          setGreetKey((k) => k + 1);
+                        }}
                         title={item.label}
-                        className={`rounded-xl p-1 border transition ${
+                        className={`rounded-xl p-1 border transition duration-150 ${
                           selected
-                            ? 'border-lime-400 bg-lime-400/15 scale-105'
-                            : 'border-slate-800 bg-slate-950/60 hover:border-slate-600'
+                            ? 'border-lime-400 bg-lime-400/15 scale-105 shadow-md'
+                            : 'border-slate-800 bg-slate-950/60 hover:border-slate-600 hover:scale-105'
                         }`}
                       >
                         <PresetAvatarSvg preset={item} className="w-full h-auto rounded-lg" />
@@ -462,7 +532,7 @@ export function ProfileModal({
           )}
 
           {tab === 'cuenta' && (
-            <div className="space-y-4">
+            <div key="tab-cuenta" className="space-y-4 animate-tab-next">
               {/* Verificacion de correo */}
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
@@ -596,32 +666,48 @@ export function ProfileModal({
           )}
 
           {tab === 'app' && (
-            <div className="space-y-3 text-xs">
-              {/* Modo Claro / Oscuro */}
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 flex items-center justify-between gap-3">
+            <div key="tab-app" className="space-y-3 text-xs animate-tab-next">
+              {/* Selector de 5 temas (2 base + 3 tendencias no genericas) */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-2.5">
                 <div>
-                  <p className="font-bold text-white">Apariencia</p>
-                  <p className="text-[11px] text-slate-400">Elegí fondo oscuro o claro.</p>
+                  <p className="font-bold text-white">Apariencia y paleta</p>
+                  <p className="text-[11px] text-slate-400">Probá los 2 temas base o las 3 paletas de tendencia para elegir estilo.</p>
                 </div>
-                <div className="flex rounded-xl bg-slate-800 p-1 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleThemeSelect('dark')}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold ${
-                      theme === 'dark' ? 'bg-lime-400 text-slate-950' : 'text-slate-300'
-                    }`}
-                  >
-                    <Moon className="h-3.5 w-3.5" /> Oscuro
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleThemeSelect('light')}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold ${
-                      theme === 'light' ? 'bg-lime-400 text-slate-950' : 'text-slate-300'
-                    }`}
-                  >
-                    <Sun className="h-3.5 w-3.5" /> Claro
-                  </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {UI_THEMES.map((t) => {
+                    const active = theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={(e) => handleThemeSelect(t.id, e)}
+                        className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-left transition ${
+                          active
+                            ? 'border-lime-400 bg-lime-400/15 shadow-sm'
+                            : 'border-slate-800 bg-slate-900/90 hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-xs text-white truncate">{t.name}</span>
+                            <span className="rounded px-1.5 py-0.5 text-[9px] font-bold bg-slate-800 text-slate-300 shrink-0">
+                              {t.category}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 truncate mt-0.5">{t.tagline}</p>
+                        </div>
+                        <div className="flex items-center -space-x-1 shrink-0">
+                          {t.swatches.map((hex, i) => (
+                            <span
+                              key={i}
+                              className="h-4 w-4 rounded-full border border-white/25"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

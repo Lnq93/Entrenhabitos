@@ -1,13 +1,13 @@
 const RISK_STYLES = {
   verde: {
     label: 'Óptimo',
-    dot: 'bg-lime-400',
-    pill: 'bg-lime-500/15 text-lime-300 border-lime-500/30'
+    dot: 'bg-emerald-500',
+    pill: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
   },
   amarillo: {
     label: 'Atención',
     dot: 'bg-amber-400',
-    pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+    pill: 'bg-amber-500/15 text-amber-300 border-amber-500/35'
   },
   rojo: {
     label: 'Riesgo Crítico',

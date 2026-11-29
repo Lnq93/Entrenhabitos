@@ -25,7 +25,7 @@ export function AdherenceRing({
           cy={size / 2}
           r={radius}
           fill="transparent"
-          stroke="#1e293b"
+          stroke="var(--ring-track, #1e293b)"
           strokeWidth={strokeWidth}
         />
         {minimaLen > 0 && (
@@ -34,7 +34,7 @@ export function AdherenceRing({
             cy={size / 2}
             r={radius}
             fill="transparent"
-            stroke="#f59e0b"
+            stroke="var(--accent-warm, #f59e0b)"
             strokeWidth={strokeWidth}
             strokeDasharray={`${minimaLen} ${circumference}`}
             strokeDashoffset={-idealLen}
@@ -48,7 +48,7 @@ export function AdherenceRing({
             cy={size / 2}
             r={radius}
             fill="transparent"
-            stroke="#84cc16"
+            stroke="var(--accent-primary, #84cc16)"
             strokeWidth={strokeWidth}
             strokeDasharray={`${idealLen} ${circumference}`}
             strokeLinecap="round"

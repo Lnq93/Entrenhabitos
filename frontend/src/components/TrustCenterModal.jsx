@@ -29,6 +29,7 @@ import {
   updatePrivacyPreferences
 } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useAnimatedOpen } from '../hooks/useAnimatedOpen.js';
 
 const TABS = [
   { id: 'privacidad', label: 'Privacidad', icon: ShieldCheck },
@@ -153,6 +154,7 @@ export function TrustCenterModal({ open, activeTab = 'privacidad', onSelectTab, 
   }, [open, user]);
 
   const docs = legalPayload?.documents || null;
+  const { rendered, backdropClass, sheetClass } = useAnimatedOpen(open, 200);
   const filteredFaqs = useMemo(() => {
     const list = docs?.faqs || [];
     const term = faqSearch.trim().toLowerCase();
@@ -165,7 +167,7 @@ export function TrustCenterModal({ open, activeTab = 'privacidad', onSelectTab, 
     );
   }, [docs?.faqs, faqSearch]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const handleConsultSubmit = async (e) => {
     e.preventDefault();
@@ -285,8 +287,14 @@ export function TrustCenterModal({ open, activeTab = 'privacidad', onSelectTab, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-2 sm:p-4">
-      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-2 sm:p-4 ${backdropClass}`}
+      onClick={onClose}
+    >
+      <div
+        className={`w-full max-w-4xl max-h-[92dvh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden ${sheetClass}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 px-4 sm:px-6 py-4 bg-slate-950/70">
           <div className="flex items-center gap-3 min-w-0">

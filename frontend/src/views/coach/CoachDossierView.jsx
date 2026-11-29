@@ -63,6 +63,9 @@ export function CoachDossierView({ dossier, onApplyPrescription }) {
               avatar={alumno.avatar}
               nombre={alumno.nombre}
               size="lg"
+              interactive
+              showFlexSalute
+              greetKey={alumno.id}
             />
             <div>
               <h3 className="text-base md:text-lg font-extrabold text-white">{alumno.nombre}</h3>

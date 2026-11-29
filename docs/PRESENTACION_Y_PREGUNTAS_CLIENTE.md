@@ -1,8 +1,8 @@
 # Entrenhábitos — Guía Simple para Presentar al Cliente y Preguntas Clave
 
-> **Versión del sistema presentada:** `v2.5.0` (En vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app))  
+> **Versión del sistema presentada:** `v2.6.0` (En vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app))  
 > **Pensado para:** Presentación con el **Lic. Mariano David Cáceres (`@entrenhabitos`)**  
-> **Fecha de preparación:** Domingo 29/11/2026 — 17:00 (`GMT-3`)  
+> **Fecha de preparación:** Domingo 29/11/2026 — 18:15 (`GMT-3`)  
 > **Complemento interactivo en pantalla (abrir con doble clic):** [`visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html)
 
 ---
@@ -71,8 +71,8 @@ Además de cubrir todo tu borrador, sumamos mejoras concretas pensando en la vid
 4. **Batería de Energía (1 a 5) y Descanso Protegido:** Antes o después de entrenar marca cuánta energía tuvo, y puede marcar **Descanso Protegido** sin que su constancia baje ni dispare falsas alarmas. *Por qué:* diferencia cansancio físico real de abandono.
 
 ### B. Inclusión, personalización y comodidad visual
-5. **20 avatares inclusivos y divertidos + foto propia liviana (`Perfil`):** Elegimos **12 retratos humanos diversos** (distintos tonos de piel, peinados, hiyab, anteojos, persona mayor y deportista en silla de ruedas) y **8 mascotas/íconos de movimiento**, además de poder subir una foto propia (la app la achica sola para que cargue al instante y gaste mínimos datos). *Por qué:* que toda persona se sienta representada e integrada desde el primer día.
-6. **Modo Claro y Modo Oscuro + diseño breve y fluido:** Textos cortos sin palabras difíciles, transiciones suaves que no consumen batería ni recursos del celular, y cambio entre tema claro u oscuro desde **Perfil → App**. *Por qué:* lectura cómoda de día al aire libre o de noche.
+5. **Avatares elaborados DiceBear con saludo fitness + Selfie / Galería (`Perfil`):** Integramos **DiceBear** con 20 avatares inclusivos curados + un creador rápido en 5 estilos (*Ilustrado, Editorial, Aventura, Moderno y FitBot*), con una **animación sutil de saludo y flexión de brazo 💪**, además de botones **Selfie** (cámara directa en celular) y **Galería** (compresión liviana automática). *Por qué:* representatividad real, acabado moderno y calidez desde el primer contacto.
+6. **5 Paletas de Diseño (2 Base + 3 Tendencias no genéricas) + Fluidez visual (`Perfil → App` y Acceso):** Además de **Noche Atlética** (oscuro) y **Día Minimal** (claro), sumamos **3 temas modernos** para que elijas con Mariano: **`@entrenhabitos` Cobalto & Oro** (identidad de marca), **Salvia & Terracota** (calma mineral cálida) y **Grafito & Coral Eléctrico** (estilo boutique nocturno). Cambiar de tema, moverse entre pestañas o cambiar de alumno en el panel Coach ahora tiene **transiciones fluidas**, **pantallas de carga**, **saludos de bienvenida al ingresar o registrarse** y una **página 404 amigable** si alguien abre un enlace roto.
 7. **Instalable como app sin tienda + aviso amable de mejoras:** Se agrega a la pantalla de inicio del teléfono como app común, y cuando sumamos una mejora aparece un aviso discreto arriba (**«Actualizar» / «Después»**) que nunca interrumpe una rutina en curso.
 
 ### C. Acompañamiento 1-a-1 para vos como entrenador
@@ -96,10 +96,15 @@ Para no complicar la presentación de hoy y lanzar primero lo más valioso, deja
 3. **Botón «Entrar con Google»:** Para que alumnos nuevos entren en un toque con su cuenta de Gmail, junto con el acceso con huella o rostro ya disponible.
 4. **Limpieza de pantalla de ingreso al abrir a alumnos reales:** Cuando terminemos estas pruebas con vos y salgamos a público, quitamos la caja de *«Probar en 1 clic»* y las claves precargadas para dejar una pantalla 100% limpia, sumando si hace falta un enlace manual para asistir por WhatsApp a quien olvide su contraseña mientras no haya correos automáticos.
 5. **Propuesta especial — Gamificación Anti-Culpa:** En lugar de rachas rígidas que castigan con «cero» cuando alguien viaja o se enferma, armar reconocimientos positivos por **rescatar un día difícil con el Plan rápido**, **cumplir dos semanas sin faltar dos veces seguidas** y **volver rápido tras una pausa**.
-6. **Evoluciones opcionales de entrenamiento según tu estilo:**
-   - Cargar **audios o videos cortos tuyos (45 segundos)** dentro de cada consejo según el obstáculo.
-   - Sumar **registro de kilos/repeticiones o videos de ejercicios** si decidís que el Plan también funcione como bitácora de cargas.
-   - Una **libreta de notas privadas del Entrenador** dentro de la ficha, visible exclusivamente para vos.
+6. **Evoluciones opcionales de entrenamiento y cápsulas de audio/video (45s) — Cómo funciona y costos estimados:**
+   - Cargar **audios o videos cortos tuyos (45 segundos)** dentro de cada consejo, registro de **kilos/repeticiones** y una **libreta de notas privadas del Entrenador** invisible para el alumno.
+   - *Cómo se implementaría el audio/video sin encarecer el arranque:* Con grabador directo desde el celular/navegador comprimido automáticamente (o link privado/no listado) guardado en almacenamiento cloud:
+
+   | Etapa / Escala estimada | Opción recomendada | Capacidad y tráfico incluido | Costo mensual estimado |
+   | :--- | :--- | :--- | :--- |
+   | **Piloto inicial (hasta ~30 alumnos)** | **Supabase Storage Free** (o audios cortos locales + links YouTube no listados para video) | **1 GB** almacenado (~2.000 audios de 45s o ~70 videos cortos) + **5 GB/mes** de reproducción | **$0 USD/mes** |
+   | **Crecimiento moderado con video nativo** | **Cloudflare R2** (para videos propios de la app) | **10 GB/mes** gratis + **$0 por cada descarga/reproducción** (excedente $0,015 USD/GB) | **$0 a ~$2 USD/mes** |
+   | **Plataforma masiva B2B / gimnasios** | **Supabase Pro + R2** (o CDN de video) | Supabase Pro (**100 GB** + **250 GB/mes** tráfico) | **$25 USD/mes** base |
 
 ---
 
@@ -108,10 +113,10 @@ Para no complicar la presentación de hoy y lanzar primero lo más valioso, deja
 > **Cómo usarlas:** Recorran juntos la app en vivo (10–15 min) y después usen estas 14 preguntas cortas para definir juntos qué ajustar antes de invitar a los primeros alumnos reales.
 
 ### Bloque 1 — Primera impresión, tono y marca
-1. **«Al abrir la app y ver la pantalla de inicio, ¿sentís que habla con tu tono de voz y representa la identidad de `@entrenhabitos`, o cambiarías textos, colores o el nombre de alguna pestaña?»**
-   - *Qué nos ayuda a definir:* Ajustar palabras cotidianas, estética y cercanía sin perder simpleza.
-2. **«¿Los 20 avatares inclusivos y la opción de foto propia cubren bien la diversidad de tus alumnos actuales, o te gustaría sumar algún estilo especial o insignia propia de tu comunidad?»**
-   - *Qué nos ayuda a definir:* Validar si la personalización del perfil transmite pertenencia.
+1. **«Al abrir la app y probar las 5 paletas de color (*Noche Atlética*, *Día Minimal*, *`@entrenhabitos` Cobalto & Oro*, *Salvia & Terracota* y *Grafito & Coral*), ¿cuál sentís que refleja mejor la identidad de tu marca y qué textos o nombres ajustarías?»**
+   - *Qué nos ayuda a definir:* Elegir la paleta principal oficial y qué temas dejar disponibles para tus alumnos.
+2. **«¿Los nuevos avatares inclusivos con saludo fitness (más la posibilidad de armar otros estilos o sacarse una selfie directa) representan bien a tus alumnos actuales, o sumarías algún detalle distinto?»**
+   - *Qué nos ayuda a definir:* Validar si la personalización del perfil genera cercanía sin complicaciones.
 3. **«Las 5 preguntas iniciales detectan el perfil del alumno automáticamente. En tus entrevistas reales, ¿hay alguna pregunta clave que sí o sí hacés y nos faltó incluir?»**
    - *Qué nos ayuda a definir:* Afinar la evaluación inicial para que no haga trabajo doble en la primera llamada.
 
@@ -142,8 +147,8 @@ Para no complicar la presentación de hoy y lanzar primero lo más valioso, deja
 ### Bloque 5 — Lanzamiento real y próximos pasos
 13. **«Pensando en salir con tus primeros alumnos reales: ¿con cuántos empezarías la primera prueba piloto (por ejemplo, 5 a 10 personas), y preferís darles un acceso directo o que entren también con botón de Google?»**
     - *Qué nos ayuda a definir:* Planificar la transición de perfiles de prueba a alumnos reales y priorizar login con Google / envío por dominio propio.
-14. **«Tenemos pensada una idea de premios *“Anti-Culpa”* (premiar usar el Plan rápido en un día difícil o volver pronto después de faltar, sin castigar con ceros). ¿Te gustaría aplicarla o preferís mantener el foco actual más sobrio?»**
-    - *Qué nos ayuda a definir:* Aprobar o descartar la propuesta de motivación positiva antes de construirla.
+14. **«Para motivar sin generar culpa, pensamos sumar pequeños premios o medallas positivas que celebren cuando alguien rescata un día difícil con el Plan rápido o vuelve pronto después de faltar, sin castigar jamás con “cero” (usando dinámicas tipo juego para premiar la constancia). ¿Te gustaría incluirlo así o preferís mantener el estilo sobrio actual?»**
+    - *Qué nos ayuda a definir:* Definir si sumamos ese sistema positivo de medallas y reconocimientos en la siguiente etapa o lo mantenemos tal como está hoy.
 
 ---
 
@@ -153,7 +158,7 @@ Para no complicar la presentación de hoy y lanzar primero lo más valioso, deja
    - Abrí `https://entrenhabitos-app.netlify.app` en el celular y entrá en 1 clic.
    - Mostrá **`Hoy`** (Plan completo vs. Plan rápido, botón **«Mover a comodín»** y el **Plan rápido con temporizador**).
    - Entrá a **`Registrar`**, elegí *Versión Mínima* + *Falta de tiempo*, enviá y mostrá el consejo inmediato con **«Sí, sirvió / A medias / No sirvió»**.
-   - Tocá tu nombre arriba a la derecha para mostrar **Perfil** (20 avatares inclusivos, foto liviana, Tema Claro/Oscuro y Huella/Face ID).
+   - Tocá tu nombre arriba a la derecha para mostrar **Perfil** (avatares DiceBear con saludo fitness, selfie/galería, los **5 temas visuales** con transición fluida y Huella/Face ID).
 2. **Minutos 7 a 12 — Como Entrenador (`Probar en 1 clic` → *Lic. Mariano Cáceres · Coach*):**
    - Mostrá el **`Semáforo`** (quién necesita atención primero).
    - Abrí a *Carlos Gómez* en **`Ficha 360°`** y tocá **«Recetar Semana Descarga»** o **«Mensaje de Rescate»** para que vea que impacta directo en la pantalla del alumno.

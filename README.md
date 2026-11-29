@@ -2,7 +2,7 @@
 
 > **Promesa de Producto:** *«Descubrí qué te hace abandonar la rutina y construí un sistema para mantenerlo en tu vida».*
 
-**Última Actualización:** Domingo 29/11/2026 — 17:15 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
+**Última Actualización:** Domingo 29/11/2026 — 18:20 (`GMT-3`) · **Versión Activa:** `v2.6.0`  
 **Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js `19/19` RLS), Fase 2 (Web App React+Vite PWA Simplificada), Fase 3 (Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)), Blindaje Legal/Seguridad (`R9`–`R11`) y **Oleada 1 (`v2.5.0`)** verificados  
 **Enfoque Estratégico:** Acompañamiento Híbrido 1-a-1 de Marca Personal (Fase 1) $\rightarrow$ Automatización Conductual (Fase 2) $\rightarrow$ Plataforma SaaS B2C/B2B2C (Fase 3)
 
@@ -45,7 +45,7 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── HISTORIAL_CAMBIOS_DETALLADO.md               # Registro retroactivo commit a commit con Día, Fecha, Hora (GMT-3) y cambios
 │   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN, Oleada 1 y recetas Guia_Ingenieria_IA
 ├── backend\                                         # [Fase 1+3] API REST Node.js + Express + PostgreSQL/Supabase (19 tablas RLS, WebAuthn, Push)
-├── frontend\                                        # [Fase 2+3] Web App PWA v2.5.0 (Avatares inclusivos, WebP, Modo Claro, Timer, Offline, Admin)
+├── frontend\                                        # [Fase 2+3] Web App PWA v2.6.0 (DiceBear animado, 5 temas, transiciones fluidas, WebP, Offline, Admin)
 ├── netlify\functions\api.mjs                        # [Deploy] Adaptador Serverless Netlify Functions para API Node.js + Supabase
 ├── netlify\functions\daily-audit.mjs                # [Cron] Función programada diaria de auditoría DB/RLS/seguridad/ARCO (08:00 ART)
 ├── netlify.toml                                     # [Deploy] Configuración de build, redirects /api/* y SPA fallback en Netlify

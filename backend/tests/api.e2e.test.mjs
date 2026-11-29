@@ -40,6 +40,7 @@ test.before(async () => {
   const adminAuditSql = await fs.readFile(path.join(sqlDir, '004_admin_security_audit.sql'), 'utf8');
   const tokensSql = await fs.readFile(path.join(sqlDir, '005_security_hardening_tokens.sql'), 'utf8');
   const wave1Sql = await fs.readFile(path.join(sqlDir, '006_wave1_auth_profile_push_admin.sql'), 'utf8');
+  const themesSql = await fs.readFile(path.join(sqlDir, '007_ui_themes_expansion.sql'), 'utf8');
   const seedSql = await fs.readFile(path.join(sqlDir, '002_seed_demo_data.sql'), 'utf8');
 
   await pglite.exec(schemaSql);
@@ -47,6 +48,7 @@ test.before(async () => {
   await pglite.exec(adminAuditSql);
   await pglite.exec(tokensSql);
   await pglite.exec(wave1Sql);
+  await pglite.exec(themesSql);
   // Ejecutar semilla dos veces seguidas para demostrar 100% idempotencia
   await pglite.exec(seedSql);
   await pglite.exec(seedSql);
@@ -656,6 +658,15 @@ test('8. Oleada 1: Perfil/Avatar WebP + Preset, Clave/Reset/Verify, WebAuthn, We
   assert.equal(updPreset.status, 200);
   assert.equal(updPreset.data.user.avatarUrl, 'preset:rosa');
   assert.equal(updPreset.data.user.temaUi, 'light');
+
+  const updCustomTheme = await apiFetch('/api/auth/me/profile', {
+    method: 'PATCH',
+    token: studentToken,
+    body: { avatarUrl: 'preset:db_av_fit42', temaUi: 'cobalt' }
+  });
+  assert.equal(updCustomTheme.status, 200);
+  assert.equal(updCustomTheme.data.user.avatarUrl, 'preset:db_av_fit42');
+  assert.equal(updCustomTheme.data.user.temaUi, 'cobalt');
 
   const tinyWebp = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
   const updWebp = await apiFetch('/api/auth/me/profile', {

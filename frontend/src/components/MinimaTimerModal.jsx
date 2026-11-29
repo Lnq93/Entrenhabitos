@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Play, Pause, RotateCcw, CheckCircle2, Volume2, VolumeX } from 'lucide-react';
 import { useWakeLock } from '../hooks/useWakeLock.js';
+import { useAnimatedOpen } from '../hooks/useAnimatedOpen.js';
 
 function playSoftBeep() {
   try {
@@ -30,6 +31,7 @@ export function MinimaTimerModal({ open, day, onClose, onComplete }) {
   const [soundOn, setSoundOn] = useState(true);
   const finishedRef = useRef(false);
   const wakeLock = useWakeLock();
+  const { rendered, backdropClass, sheetClass } = useAnimatedOpen(open, 200);
 
   useEffect(() => {
     if (open) {
@@ -61,7 +63,7 @@ export function MinimaTimerModal({ open, day, onClose, onComplete }) {
     return () => window.clearInterval(id);
   }, [open, running, soundOn]);
 
-  if (!open || !day) return null;
+  if (!rendered || !day) return null;
 
   const mins = String(Math.floor(remainingSec / 60)).padStart(2, '0');
   const secs = String(remainingSec % 60).padStart(2, '0');
@@ -72,11 +74,11 @@ export function MinimaTimerModal({ open, day, onClose, onComplete }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 ${backdropClass}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-amber-400/40 bg-slate-900 p-5 space-y-5 shadow-2xl animate-pop"
+        className={`w-full max-w-md rounded-2xl border border-amber-400/40 bg-slate-900 p-5 space-y-5 shadow-2xl ${sheetClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">

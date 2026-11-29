@@ -13,7 +13,8 @@ export async function runMigrations(db) {
     '003_legal_compliance_arco.sql',
     '004_admin_security_audit.sql',
     '005_security_hardening_tokens.sql',
-    '006_wave1_auth_profile_push_admin.sql'
+    '006_wave1_auth_profile_push_admin.sql',
+    '007_ui_themes_expansion.sql'
   ];
   for (const fileName of migrationFiles) {
     const schemaPath = path.resolve(__dirname, '../../sql', fileName);
@@ -29,7 +30,7 @@ if (isDirectRun) {
   const db = createPgDb(config.databaseUrl);
   try {
     await runMigrations(db);
-    console.log('✅ Migraciones 001, 003, 004, 005 y 006 aplicadas correctamente en PostgreSQL.');
+    console.log('✅ Migraciones 001, 003, 004, 005, 006 y 007 aplicadas correctamente en PostgreSQL.');
   } finally {
     await db.close();
   }

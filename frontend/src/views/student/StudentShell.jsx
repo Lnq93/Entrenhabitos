@@ -22,6 +22,7 @@ import {
   updateStudentPlan
 } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useDirectionalTab } from '../../hooks/useDirectionalTab.js';
 import { AvatarDisplay } from '../../components/AvatarDisplay.jsx';
 import { DashboardSkeleton } from '../../components/Skeleton.jsx';
 import { enqueueCheckIn, listQueuedCheckIns, removeQueuedCheckIn } from '../../utils/offlineQueue.js';
@@ -41,7 +42,7 @@ const TABS = [
 
 export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProfile }) {
   const { user, catalogs, logout } = useAuth();
-  const [tab, setTab] = useState('hoy');
+  const { tab, selectTab, tabMotionClass } = useDirectionalTab(TABS, 'hoy');
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -111,7 +112,7 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
 
   const handleQuickPreset = (preset) => {
     setCheckInPreset(preset);
-    setTab('checkin');
+    selectTab('checkin');
   };
 
   const handleCompleteOnboarding = async (answers) => {
@@ -165,7 +166,7 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
       tiempoRegistroSeg: 10,
       modoAdaptado: 'timer_minima'
     });
-    setTab('hoy');
+    selectTab('hoy');
   };
 
   const handleEvaluateFeedback = async (appliedId, fb) => {
@@ -207,10 +208,10 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
+                  onClick={() => selectTab(t.id)}
+                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
                     active
-                      ? 'bg-lime-400/15 text-lime-300 border border-lime-400/30'
+                      ? 'bg-lime-400/15 text-lime-300 border border-lime-400/30 shadow-sm'
                       : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
                   }`}
                 >
@@ -228,7 +229,14 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
             onClick={onOpenProfile}
             className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-slate-900"
           >
-            <AvatarDisplay avatarUrl={user?.avatarUrl} avatar={user?.avatar} nombre={user?.nombre} size="sm" />
+            <AvatarDisplay
+              avatarUrl={user?.avatarUrl}
+              avatar={user?.avatar}
+              nombre={user?.nombre}
+              size="sm"
+              interactive
+              showFlexSalute
+            />
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-slate-100">{user?.nombre}</p>
               <p className="truncate text-[11px] text-lime-300">Mi perfil y ajustes</p>
@@ -275,6 +283,8 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
                 avatar={user?.avatar}
                 nombre={user?.nombre}
                 size="sm"
+                interactive
+                showFlexSalute
                 className="md:hidden"
               />
               <div className="min-w-0">
@@ -331,8 +341,8 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 ${
+                  onClick={() => selectTab(t.id)}
+                  className={`flex flex-col items-center justify-center py-2 text-[10px] font-bold border-b-2 transition-all duration-200 ${
                     active
                       ? 'text-lime-400 border-lime-400 bg-lime-400/5'
                       : 'text-slate-400 border-transparent hover:text-slate-200'
@@ -354,11 +364,11 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
               {error}
             </div>
           ) : summary ? (
-            <>
+            <div key={tab} className={tabMotionClass}>
               {tab === 'hoy' && (
                 <HoyView
                   summary={summary}
-                  onNavigate={setTab}
+                  onNavigate={selectTab}
                   onQuickCheckInPreset={handleQuickPreset}
                   onQuickTimerCheckIn={handleTimerComplete}
                   onMoveToWildcard={handleMoveToWildcard}
@@ -386,10 +396,10 @@ export function StudentShell({ onOpenDemoSwitcher, onOpenTrustCenter, onOpenProf
                 <OnboardingView
                   catalogs={catalogs}
                   onCompleteOnboarding={handleCompleteOnboarding}
-                  onGoToPlan={() => setTab('plan')}
+                  onGoToPlan={() => selectTab('plan')}
                 />
               )}
-            </>
+            </div>
           ) : null}
         </main>
       </div>

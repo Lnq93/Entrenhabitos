@@ -68,7 +68,7 @@ const updateProfileSchema = z
     profesion: z.string().trim().max(120).nullable().optional(),
     avatar: z.string().trim().max(30).optional(),
     avatarUrl: z.string().max(90000).nullable().optional(),
-    temaUi: z.enum(['dark', 'light']).optional()
+    temaUi: z.enum(['dark', 'light', 'cobalt', 'botanical', 'obsidian']).optional()
   })
   .strict();
 

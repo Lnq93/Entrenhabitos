@@ -26,6 +26,7 @@ export function AuthProvider({ children }) {
   const [health, setHealth] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const [welcomeEvent, setWelcomeEvent] = useState(null);
 
   const bootstrap = useCallback(async () => {
     setLoading(true);
@@ -61,19 +62,30 @@ export function AuthProvider({ children }) {
     bootstrap();
   }, [bootstrap]);
 
-  const applyAuthSession = useCallback((result) => {
+  const applyAuthSession = useCallback((result, mode = 'login') => {
     setStoredToken(result.token);
     setToken(result.token);
     setUser(result.user);
     setAuthError('');
+    if (result?.user) {
+      setWelcomeEvent({
+        id: Date.now(),
+        mode,
+        user: result.user
+      });
+    }
     return result.user;
+  }, []);
+
+  const dismissWelcome = useCallback(() => {
+    setWelcomeEvent(null);
   }, []);
 
   const switchDemoAccount = useCallback(
     async (identifier) => {
       setAuthError('');
       const res = await apiDemoLogin(identifier);
-      return applyAuthSession(res);
+      return applyAuthSession(res, 'demo');
     },
     [applyAuthSession]
   );
@@ -82,7 +94,7 @@ export function AuthProvider({ children }) {
     async (credentials) => {
       setAuthError('');
       const res = await apiLogin(credentials);
-      return applyAuthSession(res);
+      return applyAuthSession(res, 'login');
     },
     [applyAuthSession]
   );
@@ -91,7 +103,7 @@ export function AuthProvider({ children }) {
     async (data) => {
       setAuthError('');
       const res = await apiRegister(data);
-      return applyAuthSession(res);
+      return applyAuthSession(res, 'register');
     },
     [applyAuthSession]
   );
@@ -101,6 +113,7 @@ export function AuthProvider({ children }) {
     setToken('');
     setUser(null);
     setAuthError('');
+    setWelcomeEvent(null);
   }, []);
 
   const refreshDemoAccounts = useCallback(async () => {
@@ -141,6 +154,8 @@ export function AuthProvider({ children }) {
         loading,
         authError,
         setAuthError,
+        welcomeEvent,
+        dismissWelcome,
         switchDemoAccount,
         login,
         register,
