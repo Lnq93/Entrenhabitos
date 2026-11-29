@@ -1,5 +1,8 @@
 # R6 — Arquitectura Técnica de Producción: JavaScript, React / React Native y Base de Datos SQL
 
+> [!IMPORTANT]
+> **Actualización de Esquema Productivo (15 Tablas):** Este documento R6 registra el diseño arquitectónico fundacional de 9 tablas. El esquema relacional productivo completo vigente en Supabase/PostgreSQL (**15 tablas**, migraciones `001` a `004`, políticas **RLS Fail-Closed**, módulos Legales ARCO y Torre de Control `ADMIN`) se encuentra documentado en [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](./ARQUITECTURA_BASE_DE_DATOS.md) y definido en [`backend/sql/`](../backend/sql/).
+
 **Proyecto:** Entrenhábitos — Plataforma de Adherencia y Formación de Hábitos en el Gimnasio  
 **Versión:** 1.0  
 **Fecha:** Noviembre 2026  

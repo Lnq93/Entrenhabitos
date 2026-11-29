@@ -10,3 +10,5 @@ frontend/dist/
 ~$*
 *Supabase.html
 *Supabase_files/
+supabase-schema-*.svg
+supabase-schema-*.png

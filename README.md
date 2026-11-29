@@ -36,6 +36,7 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── R8_FASE1_BACKEND_Y_FASE2_FRONTEND_WEB.md     # [R8] Seguridad en 4 Capas, API Node.js/Supabase (Fase 1) y Web App PWA (Fase 2)
 │   ├── R9_CUMPLIMIENTO_LEGAL_AR_Y_CIBERSEGURIDAD.md # [R9] Marco Legal República Argentina (Ley 25.326/AAIP, 24.240) y Ciberseguridad
 │   ├── R9_TEXTOS_LEGALES_LISTOS.md                  # [R9] Borradores listos (Checkboxes, Privacidad B2C/B2B, Términos y Deslinde)
+│   ├── ARQUITECTURA_BASE_DE_DATOS.md                # [BD] Esquema productivo completo de 15 tablas PostgreSQL/Supabase, MER y RLS
 │   ├── R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md# [R10] Matriz completa Requerimientos ↔ Pantallas ↔ API ↔ SQL + Guía visual
 │   ├── visualizador_trazabilidad_entrenhabitos.html # [Archify] Mapa visual interactivo (Vista Simple cliente + Matriz RF/RNF + Extras)
 │   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN/PWA y recetas Guia_Ingenieria_IA
@@ -85,7 +86,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 
 5. **[`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md) — Arquitectura Técnica de Producción: JavaScript, React / React Native y Base de Datos SQL (R6)**
    - **Arquitectura Full-Stack JavaScript (Monorepo):** App Móvil para el Alumno en **React Native + Expo**, Panel Profesional para el Entrenador en **React.js Web**, y paquete compartido `@entrenhabitos/core` reutilizando `rules_engine.js`.
-   - **Diseño del Modelo Relacional SQL (PostgreSQL):** Diagrama Entidad-Relación (DER), script DDL completo de las 9 tablas transaccionales y analíticas (`usuarios`, `perfiles_adherencia`, `planes_semanales`, `sesiones_plan_dual`, `checkins_adherencia`, `intervenciones_aplicadas`, `pesos_intervenciones_usuario`, `entrevistas_1a1`) y consultas SQL analíticas para el Panel del Coach.
+   - **Diseño Inicial del Modelo Relacional SQL (PostgreSQL):** Primer esquema de 9 tablas y consultas analíticas base. Para el esquema productivo vigente de **15 tablas**, ver [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](docs/ARQUITECTURA_BASE_DE_DATOS.md).
+
+6. **[`docs/ARQUITECTURA_BASE_DE_DATOS.md`](docs/ARQUITECTURA_BASE_DE_DATOS.md) — Arquitectura Completa de Base de Datos (15 Tablas PostgreSQL / Supabase)**
+   - Diagrama Entidad-Relación (`erDiagram`), diccionario completo columna por columna de las **15 tablas** (`usuarios`, catálogos, núcleo conductual, prescripciones, consentimientos legales ARCO y auditoría de seguridad), **14 índices**, política **RLS Fail-Closed (15/15)**, cascada de supresión ARCO y ciclo de migraciones (`001` a `004` + semilla `002`).
 
 6. **[`docs/R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md`](docs/R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md) — Guion de Entrevista con el Cliente y Validación del Prototipo Móvil Dual (R7)**
    - **Triangulación Estratégica:** Cruce entre el `Borrador Marca Personal Entrenhábitos.pdf`, el perfil real del **Lic. Mariano David Cáceres (`@entrenhabitos` — Neuropsicólogo & Personal Trainer)** y el prototipo móvil dual `v2.2.0` (`🏋️‍♂️ Vista Cliente` + `📋 Vista Coach Móvil`).
