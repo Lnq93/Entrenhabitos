@@ -1,5 +1,5 @@
 [build]
-  command = "npm --prefix backend install --omit=dev --no-audit --no-fund && npm --prefix frontend install --include=dev --no-audit --no-fund && npm --prefix frontend run build"
+  command = "rm -f backend/package-lock.json frontend/package-lock.json && npm --prefix backend install --omit=dev --no-audit --no-fund && NODE_ENV=development npm --prefix frontend install --include=dev --no-audit --no-fund && npm --prefix frontend run build"
   publish = "frontend/dist"
 
 [build.environment]
