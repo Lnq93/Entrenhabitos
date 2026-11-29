@@ -1,12 +1,29 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const envPath = path.resolve(__dirname, '../../.env');
+function resolveLocalEnvPath() {
+  if (import.meta?.url) {
+    const filename = fileURLToPath(import.meta.url);
+    return path.resolve(path.dirname(filename), '../../.env');
+  }
+  if (typeof __dirname === 'string') {
+    return path.resolve(__dirname, '../../.env');
+  }
+  return path.resolve(process.cwd(), '.env');
+}
 
-dotenv.config({ path: envPath, quiet: true });
+const isNetlifyRuntime = Boolean(
+  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || globalThis.Netlify
+);
+
+if (!isNetlifyRuntime) {
+  const envPath = resolveLocalEnvPath();
+  if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath, quiet: true });
+  }
+}
 
 function readEnv(key) {
   try {
