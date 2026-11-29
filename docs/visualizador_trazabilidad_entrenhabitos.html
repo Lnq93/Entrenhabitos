@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Entrenhábitos — Visualizador de Trazabilidad Requerimientos vs. Sistema</title>
+  <title>Entrenhábitos v2.5.0 — Presentación Simple, Trazabilidad y 19 Tablas RLS</title>
   <style>
     :root {
       --bg: #090d16;
       --surface: #111827;
-      --card: #1e293b;
-      --border: #334155;
+      --card: #162033;
+      --card-soft: #0f172a;
+      --border: #2b3950;
       --text: #f8fafc;
       --muted: #94a3b8;
       --lime: #84cc16;
       --cyan: #22d3ee;
       --amber: #fbbf24;
       --violet: #a78bfa;
+      --emerald: #34d399;
       --red: #f87171;
     }
     html.light {
       --bg: #f1f5f9;
       --surface: #ffffff;
       --card: #ffffff;
+      --card-soft: #f8fafc;
       --border: #cbd5e1;
       --text: #0f172a;
       --muted: #475569;
@@ -29,23 +32,33 @@
       --cyan: #0e7490;
       --amber: #b45309;
       --violet: #6d28d9;
+      --emerald: #047857;
       --red: #b91c1c;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
     }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    .anim-in { animation: fadeUp 0.22s ease-out; }
+
     header {
       position: sticky;
       top: 0;
       z-index: 30;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -54,13 +67,15 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 38px; height: 38px; border-radius: 10px;
+      width: 40px; height: 40px; border-radius: 11px;
       background: var(--lime); color: #090d16;
-      display: grid; place-items: center; font-weight: 900; font-size: 18px;
+      display: grid; place-items: center; font-weight: 900; font-size: 19px;
+      flex-shrink: 0;
     }
     .brand h1 { margin: 0; font-size: 16px; font-weight: 800; }
     .brand p { margin: 0; font-size: 12px; color: var(--muted); }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     .btn {
       border: 1px solid var(--border);
       background: var(--card);
@@ -70,33 +85,38 @@
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
     }
     .btn:hover { border-color: var(--cyan); }
+    .btn:active { transform: scale(0.98); }
     .btn.active { background: var(--lime); color: #090d16; border-color: var(--lime); }
+    .btn-cyan { background: var(--cyan); color: #090d16; border-color: var(--cyan); }
+
     .tabs {
       display: flex; flex-wrap: wrap; gap: 8px;
       padding: 12px 20px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
-    main { max-width: 1320px; margin: 0 auto; padding: 20px; }
+    main { max-width: 1340px; margin: 0 auto; padding: 20px; }
+
     .summary-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px; margin-bottom: 20px;
     }
     .stat {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px;
+      padding: 14px 16px;
     }
-    .stat .val { font-size: 24px; font-weight: 900; }
-    .stat .lbl { font-size: 12px; color: var(--muted); }
+    .stat .val { font-size: 22px; font-weight: 900; }
+    .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* Layout Archify Vista Simple + Inspector */
-    .split { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: start; }
-    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+    /* Archify Split */
+    .split { display: grid; grid-template-columns: 1.48fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
     .canvas-wrap {
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      overflow: hidden; position: relative; min-height: 520px;
+      overflow: hidden; position: relative; min-height: 540px;
       display: flex; flex-direction: column;
     }
     .canvas-controls {
@@ -104,62 +124,119 @@
       padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--card);
     }
     .viewport {
-      flex: 1; overflow: hidden; cursor: grab; position: relative; min-height: 460px;
+      flex: 1; overflow: hidden; cursor: grab; position: relative; min-height: 480px;
       background-image: radial-gradient(var(--border) 1px, transparent 1px);
       background-size: 20px 20px;
+      touch-action: none;
     }
     .viewport:active { cursor: grabbing; }
     .stage {
       transform-origin: 0 0;
-      padding: 24px;
-      width: 960px;
+      padding: 20px;
+      width: 980px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+      gap: 14px;
     }
     .lane {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px;
+      display: flex; flex-direction: column; gap: 9px;
     }
-    .lane h3 { margin: 0 0 4px 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--cyan); }
+    .lane h3 {
+      margin: 0 0 2px 0; font-size: 12px; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--cyan);
+    }
     .node {
       border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
-      background: var(--surface); cursor: pointer; transition: 0.15s ease;
+      background: var(--surface); cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
     }
-    .node:hover, .node.selected { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.25); }
+    .node:hover { border-color: var(--cyan); }
+    .node.selected { border-color: var(--lime); box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.25); }
     .node strong { display: block; font-size: 13px; }
-    .node span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .node span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
     .inspector {
       background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
-      position: sticky; top: 84px;
+      position: sticky; top: 82px;
     }
-    .inspector h2 { margin: 0 0 6px 0; font-size: 17px; }
+    .inspector h2 { margin: 4px 0 8px 0; font-size: 17px; }
+    .inspector-box {
+      background: var(--card-soft); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-top: 10px;
+    }
+    .inspector-box h4 {
+      margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--muted);
+    }
+    details.tech-fold {
+      margin-top: 12px; border: 1px dashed var(--border); border-radius: 10px;
+      padding: 8px 11px; background: var(--card-soft);
+    }
+    details.tech-fold summary {
+      cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted);
+    }
+    details.tech-fold code { display: block; margin-top: 8px; white-space: pre-wrap; }
+
     .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
       font-size: 11px; font-weight: 800; margin-right: 6px; margin-bottom: 6px;
     }
     .b-ok { background: rgba(132,204,22,.18); color: var(--lime); }
     .b-part { background: rgba(251,191,36,.18); color: var(--amber); }
     .b-extra { background: rgba(167,139,250,.2); color: var(--violet); }
     .b-tech { background: rgba(34,211,238,.16); color: var(--cyan); }
+    .b-future { background: rgba(52,211,153,.16); color: var(--emerald); }
 
-    /* Tablas y Cards */
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    input[type="search"] {
-      flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px;
+    .callout {
+      background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--cyan);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;
     }
+    .callout h3 { margin: 0 0 6px 0; font-size: 15px; }
+    .callout p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    input[type="search"], textarea.q-note {
+      padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px;
+      font-family: inherit;
+    }
+    input[type="search"] { flex: 1; min-width: 240px; }
+
     table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 14px; overflow: hidden; }
     th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 12.5px; vertical-align: top; }
     th { background: var(--surface); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    tr:last-child td { border-bottom: none; }
+
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
     }
-    .card h4 { margin: 6px 0; font-size: 14px; }
+    .card h4 { margin: 4px 0 6px 0; font-size: 14.5px; }
     .card p { margin: 6px 0 0 0; font-size: 12.5px; color: var(--muted); }
-    code { background: var(--surface); padding: 2px 5px; border-radius: 5px; font-size: 11.5px; color: var(--cyan); }
+
+    .section-title { font-size: 15px; font-weight: 800; margin: 20px 0 10px 0; display: flex; align-items: center; gap: 8px; }
+
+    .q-block { margin-bottom: 18px; }
+    .q-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .q-card.done { border-color: var(--lime); }
+    .q-head { display: flex; align-items: flex-start; gap: 10px; }
+    .q-head input[type="checkbox"] { margin-top: 4px; width: 17px; height: 17px; accent-color: #84cc16; cursor: pointer; flex-shrink: 0; }
+    .q-text { font-size: 14px; font-weight: 700; }
+    .q-why { font-size: 12px; color: var(--muted); margin: 4px 0 8px 27px; }
+    textarea.q-note { width: 100%; min-height: 52px; resize: vertical; font-size: 12.5px; background: var(--card-soft); }
+
+    code { background: var(--surface); padding: 2px 6px; border-radius: 5px; font-size: 11.5px; color: var(--cyan); }
     .hidden { display: none !important; }
+
+    @media print {
+      header, .tabs, .toolbar, .filter-bar, .canvas-controls { display: none !important; }
+      body { background: #ffffff; color: #000000; }
+      .card, .q-card, table { break-inside: avoid; border-color: #cbd5e1; }
+    }
   </style>
 </head>
 <body>
@@ -167,91 +244,191 @@
     <div class="brand">
       <div class="logo">⚡</div>
       <div>
-        <h1>Entrenhábitos — Trazabilidad Visual Requerimientos ↔ Sistema</h1>
-        <p>Guía explicativa para el cliente (Lic. Mariano Cáceres) y auditoría técnica v2.4.0</p>
+        <h1>Entrenhábitos v2.5.0 — Trazabilidad y Guía para el Cliente</h1>
+        <p>Lic. Mariano Cáceres (@entrenhabitos) · Borrador Original ↔ App en Vivo + 19 Tablas RLS + Preguntas</p>
       </div>
     </div>
     <div class="toolbar">
+      <a class="btn" href="https://entrenhabitos-app.netlify.app" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🌐 Abrir App en Vivo</a>
+      <button class="btn" id="btn-print" type="button">🖨️ Imprimir / PDF</button>
       <button class="btn" id="btn-theme" type="button">☀️ Modo Claro / Oscuro</button>
     </div>
   </header>
 
-  <nav class="tabs">
+  <nav class="tabs" id="main-tabs">
     <button class="btn active" data-tab="simple" type="button">🏛️ Vista Simple (Sin Tecnicismos)</button>
-    <button class="btn" data-tab="matriz" type="button">🔗 Trazabilidad RF / RNF ↔ Código</button>
-    <button class="btn" data-tab="extras" type="button">➕ Extras Fuera de Requerimientos</button>
+    <button class="btn" data-tab="borrador" type="button">📋 Borrador vs. App (1 a 1)</button>
+    <button class="btn" data-tab="extras" type="button">➕ Extras y Mejoras Futuras</button>
+    <button class="btn" data-tab="rls" type="button">🔐 Las 19 Tablas Protegidas (RLS)</button>
+    <button class="btn" data-tab="preguntas" type="button">💬 Preguntas para el Cliente (14)</button>
+    <button class="btn" data-tab="tecnica" type="button">⚙️ Auditoría RF / RNF</button>
   </nav>
 
   <main>
     <section class="summary-strip">
-      <div class="stat"><div class="val" style="color:var(--lime)">5 / 5</div><div class="lbl">Pilares del Borrador y @entrenhabitos cubiertos</div></div>
-      <div class="stat"><div class="val" style="color:var(--cyan)">18 RF + 6 RNF</div><div class="lbl">Requisitos SRS trazados a pantallas y API</div></div>
-      <div class="stat"><div class="val" style="color:var(--violet)">10 Extras</div><div class="lbl">Funcionalidades de valor fuera del SRS inicial</div></div>
-      <div class="stat"><div class="val" style="color:var(--amber)">15 Tablas RLS</div><div class="lbl">PostgreSQL Supabase Cloud protegidas</div></div>
+      <div class="stat"><div class="val" style="color:var(--lime)">5 / 5 · 6 / 6</div><div class="lbl">Funciones y prioridades del Borrador activas</div></div>
+      <div class="stat"><div class="val" style="color:var(--violet)">16 Mejoras Extra</div><div class="lbl">Comodidad, inclusión, calendario y leyes AR</div></div>
+      <div class="stat"><div class="val" style="color:var(--cyan)">19 / 19 Tablas RLS</div><div class="lbl">Seguridad a Nivel de Fila en la nube</div></div>
+      <div class="stat"><div class="val" style="color:var(--amber)">v2.5.0 En Vivo</div><div class="lbl">Lista para probar en 1 clic en reunión</div></div>
     </section>
 
     <!-- TAB 1: VISTA SIMPLE SIN TECNICISMOS (ARCHIFY) -->
-    <section id="tab-simple">
+    <section id="tab-simple" class="anim-in">
+      <div class="callout">
+        <h3>Cómo leer este mapa visual en la reunión</h3>
+        <p>Hacé clic en cualquier bloque para explicarle en palabras cotidianas <strong>qué hace hoy</strong>, <strong>si nació de su borrador o fue una mejora agregada</strong> y <strong>por qué suma valor</strong>. Podés hacer zoom o arrastrar el mapa.</p>
+      </div>
       <div class="split">
         <div class="canvas-wrap">
           <div class="canvas-controls">
-            <span style="font-size:12px;font-weight:700;">Mapa Visual del Producto (clic en cualquier bloque para explicar)</span>
+            <span style="font-size:12px;font-weight:700;">Mapa Simple del Sistema (clic en cada tarjeta)</span>
             <div style="display:flex;gap:6px;">
-              <button class="btn" id="zoom-out" type="button">−</button>
+              <button class="btn" id="zoom-out" type="button" aria-label="Alejar">−</button>
               <button class="btn" id="zoom-reset" type="button">100%</button>
-              <button class="btn" id="zoom-in" type="button">+</button>
+              <button class="btn" id="zoom-in" type="button" aria-label="Acercar">+</button>
             </div>
           </div>
           <div class="viewport" id="viewport">
             <div class="stage" id="stage">
               <div class="lane">
-                <h3>1. Para tu Alumno (Celular)</h3>
-                <div class="node selected" data-node="login"><strong>🚪 Entrada y Acceso Demo</strong><span>Elige perfil o crea cuenta con permisos AR</span></div>
-                <div class="node" data-node="onboarding"><strong>🧭 Diagnóstico Inicial</strong><span>5 preguntas → detecta tu perfil y frecuencia real</span></div>
-                <div class="node" data-node="plandual"><strong>📅 Plan Dual y Anclajes</strong><span>Rutina Ideal (60m) vs Día Difícil (15–20m) + Hora</span></div>
-                <div class="node" data-node="checkin"><strong>⚡ Registro en 30 Segundos</strong><span>Anota si fue o qué barrera lo frenó + solución en vivo</span></div>
-                <div class="node" data-node="progreso"><strong>📈 Progreso y Turno 1-a-1</strong><span>Velocidad de retorno (MTTR) + pide reunión</span></div>
+                <h3>1. Tu Borrador — Alumno</h3>
+                <div class="node selected" data-node="inicio"><strong>🧭 Inicio (5 Preguntas)</strong><span>Detecta perfil y meta semanal realista</span></div>
+                <div class="node" data-node="plandual"><strong>📅 Plan Completo y Rápido</strong><span>Cada día con opción de 45-60m o 15-20m</span></div>
+                <div class="node" data-node="registrar"><strong>⚡ Registrar (&lt;1 min) + Ayuda</strong><span>Marca si fue, obstáculo y si sirvió el consejo</span></div>
+                <div class="node" data-node="progreso"><strong>📈 Progreso y Pedir Turno</strong><span>Constancia sin culpa + cita 1-a-1</span></div>
               </div>
 
               <div class="lane">
-                <h3>2. Para Vos como Coach</h3>
-                <div class="node" data-node="semaforo"><strong>🚦 Semáforo de Alumnos</strong><span>Ves al instante quién está Verde, Amarillo o Rojo</span></div>
-                <div class="node" data-node="ficha"><strong>🩺 Ficha 360° y Rescate</strong><span>Envías Semana Descarga o mensaje directo a su inicio</span></div>
-                <div class="node" data-node="guion"><strong>📋 Guion Automático 1-a-1</strong><span>La app prepara los puntos clave antes de la reunión</span></div>
-                <div class="node" data-node="turnos"><strong>🗓️ Agenda y Acuerdos</strong><span>Confirmás la reunión y fijás el acuerdo en su pantalla</span></div>
+                <h3>2. Tu Borrador — Para Vos (Coach)</h3>
+                <div class="node" data-node="semaforo"><strong>🚦 Semáforo de Alumnos</strong><span>Ordena quién está Verde, Amarillo o Rojo</span></div>
+                <div class="node" data-node="ficha"><strong>🩺 Ficha 360° y Rescate</strong><span>Ves su semana y mandás acciones a su celular</span></div>
+                <div class="node" data-node="guion"><strong>📋 Guion 1-a-1 Automático</strong><span>Prepara puntos clave antes de la llamada</span></div>
+                <div class="node" data-node="turnos"><strong>🗓️ Turnos + Calendario</strong><span>Confirmás cita, acuerdo y bajás a tu agenda</span></div>
               </div>
 
               <div class="lane">
-                <h3>3. Respaldo, Legal y Control</h3>
-                <div class="node" data-node="arco"><strong>⚖️ Privacidad, FAQ y ARCO</strong><span>Ley argentina 25.326, bajar o borrar datos en 1 clic</span></div>
-                <div class="node" data-node="pwa"><strong>📲 App sin Tienda + Aviso</strong><span>Se instala como app y pregunta «Instalar ahora / Luego»</span></div>
-                <div class="node" data-node="admin"><strong>🛡️ Torre Privada ADMIN</strong><span>Solo vos ves salud de servidores, intentos 401/403 y trámites</span></div>
+                <h3>3. Agregado Además (Valor Extra)</h3>
+                <div class="node" data-node="acceso"><strong>🚪 Demo 1-Clic + Huella/Face ID</strong><span>Pruebas rápidas + acceso biométrico ya listo</span></div>
+                <div class="node" data-node="perfil"><strong>🎨 20 Avatares, Foto y Tema</strong><span>Representación inclusiva + Claro/Oscuro</span></div>
+                <div class="node" data-node="gimnasio"><strong>⏱️ Timer, Comodín y Sin Señal</strong><span>Cronómetro, cambio de día y modo offline</span></div>
+                <div class="node" data-node="proteccion"><strong>🔐 19 Tablas RLS, Legal y Control</strong><span>Privacidad AR, Arrepentimiento y Torre Admin</span></div>
               </div>
             </div>
           </div>
         </div>
 
-        <aside class="inspector" id="inspector">
-          <!-- Rellenado por JS -->
-        </aside>
+        <aside class="inspector" id="inspector"></aside>
       </div>
     </section>
 
-    <!-- TAB 2: MATRIZ COMPLETA RF / RNF -->
-    <section id="tab-matriz" class="hidden">
+    <!-- TAB 2: BORRADOR VS APP (1 A 1) -->
+    <section id="tab-borrador" class="hidden anim-in">
+      <div class="callout">
+        <h3>Trazabilidad 1 a 1: De tu Borrador Original a la App Real</h3>
+        <p>Comparación directa sin lenguaje técnico entre lo que anotaste en <em>Marca Personal: Entrenhábitos</em> y dónde se prueba hoy dentro de <code>entrenhabitos-app.netlify.app</code>.</p>
+      </div>
       <div class="filter-bar">
-        <input type="search" id="search-rf" placeholder="Filtrar por código (RF-09, RNF-04), pantalla (PlanDual, Coach) o tema..." />
-        <button class="btn active" data-rffilter="all" type="button">Todos</button>
+        <input type="search" id="search-borrador" placeholder="Buscar por palabra del borrador o nombre de pantalla..." />
+        <button class="btn active" data-bfilter="all" type="button">Todo (16)</button>
+        <button class="btn" data-bfilter="funcion" type="button">5 Funciones</button>
+        <button class="btn" data-bfilter="problema" type="button">5 Problemas</button>
+        <button class="btn" data-bfilter="prioridad" type="button">6 Prioridades</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Bloque</th>
+              <th>Qué decía tu Borrador</th>
+              <th>Dónde está HOY en la App</th>
+              <th>Explicación simple de cómo funciona</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="borrador-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXTRAS Y MEJORAS FUTURAS -->
+    <section id="tab-extras" class="hidden anim-in">
+      <div class="callout">
+        <h3>Lo que agregamos además del borrador (y qué dejamos para etapas futuras)</h3>
+        <p>Cada función extra tiene un motivo concreto: hacer la app más inclusiva, más cómoda en el gimnasio real, más simple de presentar hoy y legalmente segura en Argentina.</p>
+      </div>
+
+      <div class="section-title">✨ Parte A — Las 16 mejoras agregadas que YA podés mostrar hoy</div>
+      <div class="grid-cards" id="extras-grid"></div>
+
+      <div class="section-title" style="margin-top:26px;">🚀 Parte B — Mejoras futuras (para decidir en la reunión)</div>
+      <div class="grid-cards" id="future-grid"></div>
+    </section>
+
+    <!-- TAB 4: LAS 19 TABLAS PROTEGIDAS (RLS) -->
+    <section id="tab-rls" class="hidden anim-in">
+      <div class="callout">
+        <h3>¿Qué significa RLS y qué guardan las 19 tablas?</h3>
+        <p><strong>RLS</strong> viene de <em>Row Level Security</em> (<strong>Seguridad a Nivel de Fila</strong>). Imaginá 19 carpetas cerradas con llave en la base de datos: aunque alguien intente entrar desde afuera por su cuenta, la puerta automática bloquea todo y solo muestra a cada alumno o entrenador <strong>sus propias filas</strong>, nunca las de otra persona. Actualmente hay <strong>19 tablas y las 19 tienen RLS activo (19/19)</strong>.</p>
+      </div>
+      <div class="filter-bar">
+        <input type="search" id="search-rls" placeholder="Buscar tabla (ej. usuarios, checkins, webauthn, push, ARCO)..." />
+        <button class="btn active" data-rlsfilter="all" type="button">Todas (19)</button>
+        <button class="btn" data-rlsfilter="Identidad" type="button">Identidad (1)</button>
+        <button class="btn" data-rlsfilter="Catálogos" type="button">Catálogos (3)</button>
+        <button class="btn" data-rlsfilter="Hábitos y Coaching" type="button">Hábitos y Coaching (8)</button>
+        <button class="btn" data-rlsfilter="Legal y Seguridad" type="button">Legal y Seguridad (3)</button>
+        <button class="btn" data-rlsfilter="Acceso Moderno" type="button">Acceso Moderno y Alertas (4)</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nombre Simple y Grupo</th>
+              <th>Nombre en Base de Datos</th>
+              <th>Qué guarda (en criollo)</th>
+              <th>Filas / Datos principales</th>
+              <th>Cómo la protege RLS</th>
+            </tr>
+          </thead>
+          <tbody id="rls-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: PREGUNTAS PARA EL CLIENTE -->
+    <section id="tab-preguntas" class="hidden anim-in">
+      <div class="callout">
+        <h3>14 Preguntas sencillas para la entrevista con Mariano</h3>
+        <p>Sin palabras técnicas. Podés tildar cada pregunta mientras charlan, escribir notas rápidas (se guardan en tu navegador) y copiar el resumen al terminar.</p>
+      </div>
+      <div class="filter-bar">
+        <button class="btn btn-cyan" id="btn-copy-notes" type="button">📋 Copiar resumen de respuestas</button>
+        <button class="btn" id="btn-clear-notes" type="button">🧹 Limpiar marcas y notas</button>
+        <span id="copy-feedback" style="font-size:12px;color:var(--lime);font-weight:700;"></span>
+      </div>
+      <div id="questions-container"></div>
+    </section>
+
+    <!-- TAB 6: AUDITORIA RF / RNF -->
+    <section id="tab-tecnica" class="hidden anim-in">
+      <div class="callout">
+        <h3>Auditoría Técnica de Requerimientos (SRS v2.5.0)</h3>
+        <p>Cruce formal de los 18 Requerimientos Funcionales y 6 Requerimientos No Funcionales contra código real en producción.</p>
+      </div>
+      <div class="filter-bar">
+        <input type="search" id="search-rf" placeholder="Filtrar por código (RF-09, RNF-04), pantalla o endpoint..." />
+        <button class="btn active" data-rffilter="all" type="button">Todos (24)</button>
         <button class="btn" data-rffilter="ok" type="button">100% Cubiertos</button>
-        <button class="btn" data-rffilter="partial" type="button">Parciales / Fase Futura</button>
+        <button class="btn" data-rffilter="partial" type="button">Con evolución opcional</button>
       </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
               <th>Código</th>
-              <th>Requerimiento del Cliente / SRS</th>
-              <th>Qué Pantalla y Botón Responde</th>
+              <th>Requerimiento</th>
+              <th>Pantalla / Componente</th>
               <th>API + Base de Datos</th>
               <th>Estado</th>
             </tr>
@@ -260,147 +437,290 @@
         </table>
       </div>
     </section>
-
-    <!-- TAB 3: FUNCIONALIDADES EXTRA FUERA DE REQUERIMIENTOS -->
-    <section id="tab-extras" class="hidden">
-      <p style="color:var(--muted);font-size:13px;margin-top:0;">
-        Todo lo que incorporamos en la aplicación real <strong>por fuera del borrador y SRS inicial</strong> para proteger al usuario, cumplir leyes argentinas, facilitar tus pruebas con el cliente y operar en producción segura:
-      </p>
-      <div class="grid-cards" id="extras-grid"></div>
-    </section>
   </main>
 
   <script>
     const NODES = {
-      login: {
-        title: '🚪 Entrada, Acceso Demo y Registro Legal',
-        origin: 'Extra + RNF-04 + Cumplimiento AR',
-        clientPitch: 'Cuando abrís el link desde cualquier celular no perdés tiempo creando usuarios para probar: tocás una tarjeta (Coach o cualquier alumno) y entrás al instante. Y si entra un alumno nuevo real, primero tilda sus permisos legales argentinos sin letras chicas.',
-        tech: 'LoginView.jsx → POST /api/auth/demo-login | /api/auth/register → usuarios + consentimientos_legales'
-      },
-      onboarding: {
-        title: '🧭 Diagnóstico Inicial Conductual',
-        origin: 'RF-01 · RF-02 · Borrador',
-        clientPitch: 'En 5 preguntas simples la app descubre por qué suele abandonar esa persona (si es perfeccionista de todo o nada, si llega agotado a la tarde o si tiene horarios rotativos) y arma una hipótesis de trabajo.',
-        tech: 'OnboardingView.jsx → POST /api/students/:id/onboarding → perfiles_adherencia'
+      inicio: {
+        badge: 'Del Borrador · Evaluación Inicial',
+        badgeClass: 'b-ok',
+        title: '🧭 Inicio — 5 preguntas rápidas',
+        what: 'Cuando entra un alumno nuevo responde 5 preguntas cortas y la app identifica qué lo suele hacer abandonar (perfeccionismo, cansancio de tarde, horarios cambiantes o reinicio) y le sugiere cuántos días semanales conviene arrancar.',
+        why: 'Evita que empiece con una meta imposible desde el día 1 y te ahorra tiempo repetitivo en la primera entrevista.',
+        tech: 'OnboardingView.jsx → POST /api/students/:id/onboarding → tabla perfiles_adherencia'
       },
       plandual: {
-        title: '📅 Plan Semanal Dual + Anclajes Horarios',
-        origin: 'RF-03 · RF-04 · RF-05 · Pilar IG Organización del Tiempo',
-        clientPitch: 'Cada día tiene dos opciones: el Plan Ideal (ej. 50–60 min) y el Plan Mínimo / Escudo para Días Difíciles (15–20 min), además de su horario fijo y gatillo cotidiano ("después de trabajar") y botón para dejar la pantalla encendida en el gimnasio.',
-        tech: 'PlanDualView.jsx + HoyView.jsx + useWakeLock.js → PUT /api/students/:id/plan → sesiones_plan_dual'
+        badge: 'Del Borrador · Plan Semanal Realista',
+        badgeClass: 'b-ok',
+        title: '📅 Plan Completo y Plan Rápido',
+        what: 'En "Plan" y en "Hoy", cada día tiene dos caminos: el Plan completo (45–60 min) para días normales y el Plan rápido (15–20 min) para días difíciles, junto con su horario acordado.',
+        why: 'Materializa tu método anti "todo o nada": aunque el día venga torcido, sigue cumpliendo y no siente que fracasó.',
+        tech: 'PlanDualView.jsx + HoyView.jsx → PUT /api/students/:id/plan → planes_semanales + sesiones_plan_dual'
       },
-      checkin: {
-        title: '⚡ Registro Diario (<45s) y Motor de Ayuda en Vivo',
-        origin: 'RF-06 · RF-07 · RF-08 · RF-09 · RF-10 · RF-12 (Funciones 2, 3 y 4 del Borrador)',
-        clientPitch: 'El alumno toca en segundos si hizo Ideal, Versión Mínima, No Pudo o Descanso Protegido. Si no pudo ir, elige la barrera real (tiempo, cansancio, viaje, gimnasio lleno o culpa), recibe una estrategia concreta al instante y luego responde si le sirvió.',
-        tech: 'CheckInView.jsx → RulesEngine → POST /checkins & /interventions/:id/feedback → checkins_adherencia, pesos_intervenciones_usuario'
+      registrar: {
+        badge: 'Del Borrador · Registro y Ayuda Adaptativa',
+        badgeClass: 'b-ok',
+        title: '⚡ Registrar (<1 min) + Consejo + "¿Sirvió?"',
+        what: 'En menos de 45 segundos el alumno marca si hizo el plan completo, el rápido, si no pudo hoy o si fue Descanso Protegido. Si algo falló, elige el obstáculo, recibe un consejo concreto al instante y responde si le sirvió.',
+        why: 'Captura la conducta real sin abrumar y aprende qué estrategias prefiere cada persona.',
+        tech: 'CheckInView.jsx → POST /checkins + POST /interventions/:id/feedback → checkins_adherencia + pesos_intervenciones_usuario'
       },
       progreso: {
-        title: '📈 Progreso Resiliente y Solicitud de Turno 1-a-1',
-        origin: 'RF-16 · RF-17 (Función 5 del Borrador)',
-        clientPitch: 'En lugar de castigar rachas rotas, muestra cuánto ayudó la Versión Mínima (TSVM) y cuántos días tarda en volver después de faltar (MTTR). Desde acá pide su reunión 1-a-1 contigo.',
+        badge: 'Del Borrador · Informe y Cita 1-a-1',
+        badgeClass: 'b-ok',
+        title: '📈 Progreso y Pedir Turno',
+        what: 'Muestra constancia, cuántos días salvó usando el Plan rápido, cuántos días tarda en volver después de faltar, qué obstáculo se repite más y un formulario para pedir sesión 1-a-1 con vos.',
+        why: 'Reemplaza la culpa de "rompí la racha" por datos útiles para conversar en la reunión.',
         tech: 'ProgressView.jsx + AdherenceRing.jsx → POST /api/students/:id/interviews → entrevistas_1a1'
       },
       semaforo: {
-        title: '🚦 Semáforo de Riesgo de tu Cohorte',
-        origin: 'RF-13 · RNF-05',
-        clientPitch: 'Tu tablero como entrenador muestra al instante quién viene bien (Verde), quién está usando salvatajes (Amarillo) y quién lleva faltas seguidas (Rojo), con buscador rápido por nombre.',
-        tech: 'CoachDashboardView.jsx → GET /api/coach/dashboard & /api/coach/students (Fail-Closed)'
+        badge: 'Del Borrador · Panel de Seguimiento',
+        badgeClass: 'b-ok',
+        title: '🚦 Semáforo de Alumnos',
+        what: 'Apenas entrás como Coach ves tus números generales, un buscador rápido y a tus asesorados ordenados por urgencia: Verde (al día), Amarillo (usando rescates) y Rojo (necesita ayuda).',
+        why: 'Con muchos alumnos no tenés que adivinar ni revisar chats uno por uno: sabés a quién escribirle primero.',
+        tech: 'CoachDashboardView.jsx → GET /api/coach/dashboard & /api/coach/students (búsqueda Fail-Closed)'
       },
       ficha: {
-        title: '🩺 Ficha 360° e Intervenciones en Vivo Coach → Alumno',
-        origin: 'RF-11 · RF-14 + Extra Prescripciones en Vivo',
-        clientPitch: 'Entrás a un alumno, ves toda su historia y con un botón podés enviarle un Mensaje de Rescate, activarle Semana de Descarga (priorizar versión mínima por 7 días) o calibrarle a 2 días semanales, reflejado al instante en su pantalla de inicio.',
+        badge: 'Del Borrador + Mejora En Vivo',
+        badgeClass: 'b-ok',
+        title: '🩺 Ficha 360° y Acciones en Vivo',
+        what: 'Al tocar un alumno ves su historia, semana y obstáculos, más 4 botones rápidos: Mensaje de Rescate, Semana Descarga, Calibrar a 2 Días Blindados y Fijar Acuerdo Quincenal.',
+        why: 'Lo que tocás acá aparece arriba de la pantalla "Hoy" del alumno con confirmación de lectura.',
         tech: 'CoachDossierView.jsx → POST /api/coach/students/:id/prescriptions → prescripciones_coach'
       },
       guion: {
-        title: '📋 Guion Automático de Entrevista y Acuerdo Fijado',
-        origin: 'RF-15 · RF-18 (Función 5 del Borrador)',
-        clientPitch: 'Antes de la llamada no tenés que revisar mensajes viejos: el sistema te arma los puntos clave a conversar según sus barreras repetidas, los vas tildando y al final fijás el acuerdo quincenal directo en la app del alumno.',
+        badge: 'Del Borrador · Entrevista Personalizada',
+        badgeClass: 'b-ok',
+        title: '📋 Guion 1-a-1 Automático',
+        what: 'Antes de la llamada, el sistema te arma una lista tildable con los temas clave del alumno (sus obstáculos repetidos, días perdidos o alertas) y te deja fijar el acuerdo final.',
+        why: 'Llegás a la reunión preparado en 30 segundos, con toda la película ordenada.',
         tech: 'CoachScriptView.jsx → RulesEngine.buildTalkingPoints + ACUERDO_1A1'
       },
       turnos: {
-        title: '🗓️ Gestión de Turnos 1-a-1',
-        origin: 'RF-17 · RF-18',
-        clientPitch: 'Confirmás los turnos pedidos por tus asesorados, guardás las conclusiones de la charla y si necesitás reabrir un turno cerrado el sistema mantiene la trazabilidad limpia.',
-        tech: 'CoachInterviewsView.jsx → PATCH /api/coach/interviews/:id → entrevistas_1a1'
+        badge: 'Del Borrador + Mejora Agenda',
+        badgeClass: 'b-ok',
+        title: '🗓️ Turnos y Exportar a Calendario',
+        what: 'Administrás las reuniones pedidas (confirmar, completar guardando el acuerdo o reabrir) y bajás la cita a Google Calendar, Apple o Outlook en 1 toque.',
+        why: 'Une tus reuniones 1-a-1 con el calendario real de tu teléfono sin idas y vueltas.',
+        tech: 'CoachInterviewsView.jsx + calendarExport.js (.ics RFC 5545) → entrevistas_1a1'
       },
-      arco: {
-        title: '⚖️ Centro de Confianza Legal AR, FAQ y Derechos ARCO',
-        origin: 'Extra Legal Argentina (Ley 25.326 · AAIP · Ley 24.240)',
-        clientPitch: 'Cualquier usuario o empresa/gimnasio puede leer la política B2C y B2B, buscar en 10 Preguntas Frecuentes, usar el Botón de Arrepentimiento sin loguearse, descargar todos sus datos en JSON, corregir su perfil, oponerse a avisos o eliminar su cuenta definitivamente.',
-        tech: 'TrustCenterModal.jsx → /api/legal/* → consentimientos_legales, solicitudes_arco_arrepentimiento'
+      acceso: {
+        badge: 'Agregado · Pruebas y Biometría',
+        badgeClass: 'b-extra',
+        title: '🚪 Demo en 1 Clic + Huella / Face ID',
+        what: 'Mantiene las tarjetas "Probar en 1 clic" para que revisen todo hoy sin crear cuentas. Y ya trae el botón "Ingresar con huella / Face ID" listo para probar en celulares compatibles.',
+        why: 'Facilita tu demostración hoy y ofrece acceso moderno; al lanzar al público quitamos las tarjetas demo.',
+        tech: 'LoginView.jsx + webauthnService.js (@simplewebauthn/server) → webauthn_credenciales'
       },
-      pwa: {
-        title: '📲 App Instalable + Aviso de Actualización «Instalar ahora / Luego»',
-        origin: 'Extra Operativo PWA y UX Móvil',
-        clientPitch: 'Se instala en Android, iPhone o PC sin pasar por Google Play. Si mañana subís una mejora nueva, al usuario le aparece un cartelito arriba preguntando si quiere «Instalar ahora» (sin perder su sesión) o «Luego», y las pestañas arriba nunca chocan con el cartel de Netlify.',
-        tech: 'useAppUpdate.js + UpdatePromptBanner.jsx + sw.js + version.json + StudentShell/CoachShell'
+      perfil: {
+        badge: 'Agregado · Inclusión y Comodidad',
+        badgeClass: 'b-extra',
+        title: '🎨 20 Avatares Inclusivos, Foto y Modo Claro/Oscuro',
+        what: 'Desde el perfil cada persona elige entre 20 avatares (12 personas diversas — pieles, peinados, hiyab, lentes, mayor, silla de ruedas — y 8 mascotas) o sube su foto liviana, y cambia entre Modo Claro u Oscuro.',
+        why: 'Cumple que nadie se sienta afuera ni discriminado y hace la lectura cómoda en cualquier luz.',
+        tech: 'ProfileModal.jsx + avatars.js + imageCompress.js (WebP <70KB) + useTheme.js'
       },
-      admin: {
-        title: '🛡️ Torre de Control Privada ADMIN',
-        origin: 'Extra Seguridad y Gobernanza (Proceso 2)',
-        clientPitch: 'Un panel secreto solo para tu usuario Administrador (invisible en las demos). Desde ahí ves latencia de base de datos, verificación de seguridad RLS (15/15 tablas), intentos fallidos de acceso (401/403), gestión de trámites legales y cambio de tu clave.',
-        tech: 'AdminShell.jsx → /api/admin/* + createErrorHandler(db) → logs_seguridad_auditoria'
+      gimnasio: {
+        badge: 'Agregado · Uso Real en Gimnasio',
+        badgeClass: 'b-extra',
+        title: '⏱️ Timer, Comodín 1-Toque y Modo Sin Señal',
+        what: 'Incluye cronómetro guiado para el Plan rápido, botón "Mantener Pantalla", traslado de sesión al Día Comodín en 1 toque y guardado automático en el celular si se corta internet.',
+        why: 'Funciona sin fricciones adentro del gimnasio aunque no haya buena señal.',
+        tech: 'MinimaTimerModal.jsx + useWakeLock.js + offlineQueue.js (IndexedDB) + POST /plan/move-to-wildcard'
+      },
+      proteccion: {
+        badge: 'Agregado · Protección Legal y Control',
+        badgeClass: 'b-extra',
+        title: '🔐 19 Tablas RLS, Leyes AR y Panel Privado',
+        what: 'Toda la base de datos tiene 19 tablas aisladas fila por fila (RLS). Incluye centro de Privacidad, Términos, Ayuda, descarga/borrado de datos, Arrepentimiento y un Panel Privado solo para administración.',
+        why: 'Cuidamos los datos de salud y bienestar según las leyes argentinas (25.326 y 24.240).',
+        tech: 'TrustCenterModal.jsx + AdminShell.jsx + daily-audit.mjs + 19/19 tablas PostgreSQL RLS'
       }
     };
 
-    const RF_ITEMS = [
-      { code: 'RF-01', title: 'Onboarding y Evaluación Inicial', ui: 'OnboardingView.jsx (5 pasos)', api: 'POST /students/:id/onboarding · perfiles_adherencia', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-02', title: 'Hipótesis de Adherencia Automática', ui: 'OnboardingView · HoyView · CoachDossierView', api: 'RulesEngine.evaluateOnboarding', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-03', title: 'Co-diseño Plan Semanal Dual', ui: 'PlanDualView.jsx (días, horarios, dual)', api: 'PUT /students/:id/plan · sesiones_plan_dual', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-04', title: 'Editor de Rutina de Emergencia', ui: 'PlanDualView + «Hoy tengo un día difícil»', api: 'sesiones_plan_dual.minima_*', status: 'partial', label: '90% (falta editor granular coach)' },
-      { code: 'RF-05', title: 'Conmutador Ideal vs. Mínimo', ui: 'PlanDualView · HoyView', api: 'getStudentSummary', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-06', title: 'Registro Breve Diario (<45s)', ui: 'CheckInView.jsx + cronómetro', api: 'POST /students/:id/checkins', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-07', title: 'Captura Guiada 5 Barreras MECE', ui: 'CheckInView.jsx (B1..B5)', api: 'chk_barrera_obligatoria (SQL)', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-08', title: 'Dificultad y Resistencia Psicofísica', ui: 'CheckInView (escala 1..5 + Batería)', api: 'checkins_adherencia (dificultad, energia)', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-09', title: 'Motor Recomendaciones Adaptativas', ui: 'CheckInView (tarjeta INT-01..07)', api: 'RulesEngine.evaluateCheckIn', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-10', title: 'Protocolo Never Miss Twice', ui: 'CheckInView (INT-05) + HoyView', api: 'recalculateStudentMetrics', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-11', title: 'Módulo de Contingencia / Reajuste', ui: 'CoachDossier (Semana Descarga / Calibrar)', api: 'POST /coach/students/:id/prescriptions', status: 'partial', label: '95% (falta wizard viajes alumno)' },
-      { code: 'RF-12', title: 'Validación «¿Ayudó?» y Bayesiano', ui: 'CheckInView (Sí / A medias / No)', api: 'POST .../interventions/:id/feedback', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-13', title: 'Panel Profesional Coach (Semáforo)', ui: 'CoachDashboardView.jsx', api: 'GET /coach/dashboard & /students', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-14', title: 'Ficha Detallada de Asesorado (360°)', ui: 'CoachDossierView.jsx', api: 'GET /coach/students/:id/dossier', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-15', title: 'Generador de Talking Points 1-a-1', ui: 'CoachScriptView.jsx', api: 'RulesEngine.buildTalkingPoints', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-16', title: 'Informe Visual Progreso (TSVM/MTTR)', ui: 'ProgressView.jsx + AdherenceRing', api: 'GET /students/:id/summary', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-17', title: 'Agendamiento 1-a-1 con Telemetría', ui: 'ProgressView + CoachInterviewsView', api: 'POST /students/:id/interviews', status: 'ok', label: '100% Cubierto' },
-      { code: 'RF-18', title: 'Notas Clínicas y Acuerdos 1-a-1', ui: 'CoachScriptView + CoachInterviewsView', api: 'entrevistas_1a1.acuerdo_sesion', status: 'partial', label: '85% (nota privada separada futura)' },
-      { code: 'RNF-01', title: 'Usabilidad <45s y <=3 toques', ui: 'HoyView botones directos + CheckInView', api: 'tiempo_registro_seg', status: 'ok', label: 'Cumplido' },
-      { code: 'RNF-02', title: 'Latencia Motor <=200ms', ui: 'js/rules_engine.js en memoria', api: '43 tests en ~55ms · dbLatencyMs en ADMIN', status: 'ok', label: 'Cumplido' },
-      { code: 'RNF-03', title: 'Resiliencia Offline-First', ui: 'App Shell sw.js + Cola offline IndexedDB', api: 'offlineQueue.js + sincronización online automática', status: 'ok', label: 'Cumplido (v2.5.0)' },
-      { code: 'RNF-04', title: 'Privacidad, Confidencialidad y RBAC', ui: 'RBAC + TrustCenterModal + AdminShell', api: 'JWT + scrypt + 19/19 tablas RLS + WebAuthn + ARCO', status: 'ok', label: 'Cumplido (Superado)' },
-      { code: 'RNF-05', title: 'Responsivo 320px-4K y Claro Visual', ui: 'Tailwind + Tabs superiores móviles', api: 'Sin desbordes ni colisión con badge Netlify', status: 'ok', label: 'Cumplido' },
-      { code: 'RNF-06', title: 'Arquitectura Modular SaaS Multi-Tenant', ui: 'Capas React / API / RulesEngine / SQL', api: 'coach_asignado_id + pg/PGlite dual', status: 'ok', label: 'Cumplido' }
+    const BORRADOR_ITEMS = [
+      { type: 'funcion', tag: 'Función 1', req: 'Proponer una rutina en base a objetivos físicos', ui: 'Inicio (5 preguntas) + Plan', desc: 'Calcula perfil de inicio y arma la semana en Plan completo + Plan rápido. (Hoy prioriza simplicidad; cargar kilos/videos es opcional a futuro).', status: 'ok', label: 'Activo' },
+      { type: 'funcion', tag: 'Función 2', req: 'Detectar las barreras que hacen que no entrenen como quieren', ui: 'Registrar (y atajos en Hoy)', desc: 'El alumno marca en menos de 45s cómo le fue y elige entre 5 obstáculos reales (tiempo, energía, rutina, imprevisto o culpa).', status: 'ok', label: '100% Activo' },
+      { type: 'funcion', tag: 'Función 3', req: 'Proponer una intervención diferente según la barrera probable', ui: 'Registrar (tarjeta de respuesta)', desc: 'Según el obstáculo elegido devuelve al instante Plan rápido, micro-meta de 2 min, variante en casa o vuelta sin culpa.', status: 'ok', label: '100% Activo' },
+      { type: 'funcion', tag: 'Función 4', req: 'Comprobar si esa intervención ayudó', ui: 'Registrar (¿Te ayudó?)', desc: 'Botones "Sí, sirvió", "A medias" y "No sirvió" que calibran automáticamente qué consejo funciona mejor para cada persona.', status: 'ok', label: '100% Activo' },
+      { type: 'funcion', tag: 'Función 5', req: 'Con el diagnóstico y datos, mantener entrevista personalizada', ui: 'Progreso + Coach (Ficha, Guion, Turnos)', desc: 'El alumno pide turno con sus datos resumidos; el coach ve el semáforo, guion automático de temas y fija el acuerdo.', status: 'ok', label: '100% Activo' },
+
+      { type: 'problema', tag: 'Problema 1', req: 'Empiezan con objetivos demasiado exigentes', ui: 'Inicio (Evaluación inicial)', desc: 'Las 5 preguntas detectan perfeccionismo o reinicio y proponen una meta semanal realista para sostener desde el principio.', status: 'ok', label: 'Resuelto' },
+      { type: 'problema', tag: 'Problema 2', req: 'Dependen de tener ganas o sentirse con energía', ui: 'Hoy + Plan + Registrar (Batería)', desc: 'Plan rápido de 15–20 min con cronómetro, regla de empezar 2 minutos y registro de energía diaria.', status: 'ok', label: 'Resuelto' },
+      { type: 'problema', tag: 'Problema 3', req: 'Interpretan una sesión perdida como un fracaso', ui: 'Hoy + Registrar + Progreso', desc: 'Cero castigos: opción Descanso Protegido, días rescatados que suman al progreso y mensaje empático para volver en la próxima sesión.', status: 'ok', label: 'Resuelto' },
+      { type: 'problema', tag: 'Problema 4', req: 'Les cuesta reorganizarse cuando cambia su rutina', ui: 'Hoy (Mover a comodín) + Plan', desc: 'Cada plan tiene horario acordado, día comodín movible en 1 toque y opción de rutina rápida si cambian los planes.', status: 'ok', label: 'Resuelto' },
+      { type: 'problema', tag: 'Problema 5', req: 'Retoman repetidamente, pero no sostienen la práctica', ui: 'Semáforo Coach + Progreso', desc: 'Mide cuánto tarda en retomar tras faltar, muestra obstáculos repetidos y enciende alerta antes del abandono.', status: 'ok', label: 'Resuelto' },
+
+      { type: 'prioridad', tag: 'Prioridad 1', req: 'Evaluación inicial (perfil de adherencia e hipótesis)', ui: 'Pestaña Inicio', desc: 'Cuestionario guiado en 5 pasos que genera estilo de adherencia, meta semanal y clave inicial.', status: 'ok', label: '100% Activo' },
+      { type: 'prioridad', tag: 'Prioridad 2', req: 'Plan semanal realista (versión ideal y versión mínima)', ui: 'Pestaña Plan y vista Hoy', desc: 'Conmutador limpio entre Plan completo (45–60m) y Plan rápido (15–20m) para días difíciles.', status: 'ok', label: '100% Activo' },
+      { type: 'prioridad', tag: 'Prioridad 3', req: 'Registro breve diario (~1 minuto)', ui: 'Pestaña Registrar + Hoy', desc: 'Se completa en menos de 45 segundos con botones grandes de energía, dificultad y obstáculo.', status: 'ok', label: '100% Activo' },
+      { type: 'prioridad', tag: 'Prioridad 4', req: 'Recomendaciones adaptativas según barrera', ui: 'Pestaña Registrar', desc: 'Reglas inmediatas adaptadas al obstáculo con validación de efectividad.', status: 'ok', label: '100% Activo' },
+      { type: 'prioridad', tag: 'Prioridad 5', req: 'Panel de seguimiento profesional', ui: 'Vista Coach (4 pestañas)', desc: 'Semáforo, Ficha 360°, Guion 1-a-1 y Turnos sincronizados al instante con el celular del alumno.', status: 'ok', label: '100% Activo' },
+      { type: 'prioridad', tag: 'Prioridad 6', req: 'Informe de progreso + apertura de calendario para sesión', ui: 'Progreso + Turnos (.ics y Google)', desc: 'Resumen visual de continuidad y solicitud de turno con botón directo a Google Calendar / Apple / Outlook.', status: 'ok', label: '100% Activo' }
     ];
 
     const EXTRAS = [
-      { tag: 'Marca Personal @entrenhabitos', title: 'Anclajes Horarios + Día Comodín', body: 'Traduce la «Guía de organización del tiempo» de Mariano en bloque horario + gatillo cotidiano editable en PlanDualView.' },
-      { tag: 'UX Gimnasio Real', title: 'Modo Gimnasio (Pantalla Despierta)', body: 'useWakeLock.js evita que el teléfono bloquee la pantalla mientras mirás la rutina entre series.' },
-      { tag: 'Coaching en Vivo', title: 'Prescripciones Directas Coach → Alumno', body: 'Mensajes de rescate, Semana Descarga, Calibrar Frecuencia y Acuerdo Fijado visibles arriba de HoyView con sello de lectura UTC.' },
-      { tag: 'Psicología Conductual', title: 'Batería de Energía + Descanso Protegido', body: 'Mide batería 1–5 al registrar y permite descansar sin romper la racha ni disparar alertas falsas.' },
-      { tag: 'Seguridad & Demostración', title: 'Demo 1-Clic + Búsqueda Fail-Closed', body: 'Permite recorrer todos los perfiles con el cliente sin riesgo de filtrar toda la tabla cuando un filtro sanitizado queda vacío.' },
-      { tag: 'Infraestructura Cloud', title: 'Deploy 100% Serverless Netlify + Supabase', body: 'Corre 24/7 en HTTPS sin dejar tu PC encendida ni compilar APKs, instalable como PWA.' },
-      { tag: 'UX Celular', title: 'Navegación Móvil en Header Superior', body: 'Evita que la píldora flotante «Powered by Netlify» del plan gratuito tape pestañas o botones en teléfonos.' },
-      { tag: 'Legal Argentina', title: 'Centro de Confianza, FAQ y ARCO', body: 'Cumplimiento Ley 25.326 (AAIP B2C/B2B) y Ley 24.240 (Arrepentimiento sin login), descarga JSON y supresión en cascada.' },
-      { tag: 'Gobernanza', title: 'Torre de Control Privada ADMIN + Reportes', body: 'Consola oculta con latencia, RLS 19/19, anomalías 24h, semáforo SLA legal, multi-coach, CSV/JSON anonimizado y cron diario Netlify.' },
-      { tag: 'Ciclo de Vida PWA', title: 'Aviso de Actualización («Actualizar / Después»)', body: 'Detecta nuevos builds vía sw.js y version.json (v2.5.0) sin recargar de sorpresa y respetando la sesión del usuario.' },
-      { tag: 'Personalización Inclusiva', title: '20 Avatares Inclusivos + Foto WebP', body: '12 retratos diversos (pieles, hiyab, lentes, silla de ruedas) + 8 íconos divertidos + carga de foto comprimida WebP.' },
-      { tag: 'Fluidez & Comodidad', title: 'Modo Claro/Oscuro + Animaciones CSS GPU', body: 'Interfaz breve sin jerga, esqueletos de carga, transiciones suaves GPU y respeto de prefers-reduced-motion.' },
-      { tag: 'Agenda & Rescate', title: 'Citas .ics/Google, Timer Mínima y Comodín 1-Toque', body: 'Descarga universal de citas 1-a-1, cronómetro con pantalla despierta, traslado al día comodín y cola offline IndexedDB.' },
-      { tag: 'Seguridad Moderna', title: 'Passkeys (Huella/Face ID) + Web Push VAPID', body: 'Acceso biométrico WebAuthn, gestión de dispositivos, cierre remoto de sesiones y recuperación de clave SHA-256.' }
+      { tag: 'Día a día en el gym', title: 'Horario fijo + Día Comodín en 1 toque', body: 'En Plan y Hoy podés definir hora acordada ("al salir del trabajo") y mover una sesión al día comodín con un botón sin desarmar la semana.' },
+      { tag: 'Día a día en el gym', title: 'Cronómetro de Plan Rápido + Pantalla Despierta', body: 'Timer integrado en Hoy con opción "Mantener Pantalla" en Plan para que el teléfono no se apague entre ejercicios.' },
+      { tag: 'Día a día en el gym', title: 'Funciona sin señal de internet en el gym', body: 'Si el alumno registra en un subsuelo sin internet, la app guarda el registro y lo envía sola cuando recupera conexión.' },
+      { tag: 'Psicología del hábito', title: 'Batería de Energía y Descanso Protegido', body: 'Mide energía diaria (1 a 5) y permite marcar un descanso cuidado sin romper el avance ni prender alertas falsas.' },
+      { tag: 'Inclusión real', title: '20 Avatares Inclusivos y Divertidos + Foto WebP', body: '12 personas diversas (tonos de piel, hiyab, anteojos, persona mayor, deportista en silla de ruedas) + 8 mascotas + foto propia achicada automáticamente.' },
+      { tag: 'Comodidad visual', title: 'Modo Claro / Oscuro y textos cortos', body: 'Sin palabras técnicas ni pantallas sobrecargadas, con animaciones suaves que cuidan la batería y la vista.' },
+      { tag: 'Acceso moderno', title: 'Ingreso con Huella o Face ID (ya listo)', body: 'En Perfil → Cuenta se vincula la huella o rostro del celular para entrar la próxima vez en un toque.' },
+      { tag: 'Instalación simple', title: 'App web instalable sin tiendas + aviso amable', body: 'Se instala directo desde el navegador y cuando hay mejoras pregunta arriba "Actualizar / Después" sin cortar lo que estás haciendo.' },
+      { tag: 'Para vos como Coach', title: 'Mensajes y ajustes directos al celular del alumno', body: 'Desde Ficha 360° mandás Mensaje de Rescate, Semana de Descarga o Acuerdo fijado que aparece arriba de su pantalla Hoy con leído.' },
+      { tag: 'Para tus reuniones', title: 'Exportar turnos a Google Calendar y Agenda (.ics)', body: 'Un clic en Progreso o Turnos agenda la entrevista 1-a-1 en Google, Apple, Samsung o Outlook.' },
+      { tag: 'Demostración de hoy', title: 'Perfiles de prueba en 1 clic conservados', body: 'Dejamos las tarjetas demo listas para tu presentación al cliente antes de limpiar la pantalla de ingreso para el lanzamiento.' },
+      { tag: 'Privacidad Argentina', title: 'Centro de Privacidad, Ayuda y Mis Datos (ARCO)', body: 'Cumple leyes argentinas (25.326 y 24.240): descargar datos, corregir, borrar cuenta y Botón de Arrepentimiento sin registrarse.' },
+      { tag: 'Control privado', title: 'Torre de Administración Privada + Reportes', body: 'Panel oculto para revisar salud del sistema, anomalías, múltiples entrenadores, planillas anonimizadas y control diario automático.' },
+      { tag: 'Seguridad de cuentas', title: 'Cambio de clave, medidor y cerrar otros dispositivos', body: 'Permite renovar clave, validar qué tan segura es y cerrar sesión en celulares viejos desde Perfil → Cuenta.' },
+      { tag: 'Diseño móvil', title: 'Pestañas superiores cómodas en celular', body: 'Menú arriba en teléfonos para que el cartel inferior gratuito del servidor nunca tape ningún botón.' },
+      { tag: 'Seguridad de datos', title: '19 Tablas protegidas a nivel de fila (RLS)', body: 'Aislamiento automático que impide que un usuario o visitante externo acceda a datos que no son suyos.' }
     ];
 
+    const FUTURE_ITEMS = [
+      { tag: 'Requiere dominio propio', title: 'Correos automáticos con tu marca', body: 'Recuperación de clave por mail, confirmación de correo y resumen diario automático al administrador (pausado a propósito hasta tener dominio propio).' },
+      { tag: 'Listo para encender', title: 'Recordatorios automáticos al celular (Push)', body: 'La estructura ya está armada sin costos extra; falta definir con el cliente horarios y tono de los avisos para activarlos.' },
+      { tag: 'Próxima mejora de acceso', title: 'Botón "Entrar con Google"', body: 'Para sumar al ingreso por correo y a la Huella / Face ID que ya podés probar hoy.' },
+      { tag: 'Post-presentación', title: 'Limpieza de pantalla de ingreso al lanzar', body: 'Retirar tarjetas de "Probar en 1 clic" y clave visible una vez aprobada la prueba, más enlace manual de recupero por WhatsApp.' },
+      { tag: 'Propuesta para el cliente', title: 'Gamificación "Anti-Culpa"', body: 'Reconocimientos positivos por rescatar un día con el Plan rápido y volver rápido tras faltar, sin castigar jamás con "cero".' },
+      { tag: 'Opcional según entrevista', title: 'Videos de 45s, kilos por ejercicio y notas privadas', body: 'Cápsulas grabadas por Mariano dentro de cada consejo, registro de cargas si decide usarlo y libreta privada solo visible para el Coach.' }
+    ];
+
+    const RLS_TABLES = [
+      { n: 1, group: 'Identidad', simple: 'Usuarios y Perfiles', db: 'usuarios', desc: 'Cuentas de alumnos, entrenador y administrador.', rows: 'Nombre, correo, clave encriptada, rol, ocupación, edad, avatar/foto, tema claro/oscuro, coach asignado y versión de sesión.', rls: 'Bloquea acceso anónimo directo. Cada persona solo actualiza su propio perfil; nadie ve claves ni usuarios de otros coaches.' },
+      { n: 2, group: 'Catálogos', simple: 'Lista de 5 Obstáculos', db: 'catalogo_barreras', desc: 'Los 5 motivos principales por los que cuesta entrenar.', rows: 'Código (tiempo, energía, rutina, imprevisto, culpa), nombre, descripción breve e ícono.', rls: 'Cerrada a escritura pública; solo el servidor entrega esta lista para mostrar en Registrar.' },
+      { n: 3, group: 'Catálogos', simple: 'Lista de 7 Consejos Base', db: 'catalogo_intervenciones', desc: 'Las 7 estrategias prácticas que sugiere la app.', rows: 'Título, duración estimada (ej. 15 min), explicación empática y pasos concretos.', rls: 'Solo lectura controlada desde el servidor; ningún usuario común puede alterarla.' },
+      { n: 4, group: 'Catálogos', simple: 'Control Interno de Versión', db: 'app_metadata', desc: 'Evita volver a cargar alumnos demo si ya los editaste o borraste.', rows: 'Clave de configuración y fecha de última actualización.', rls: 'Invisible desde fuera; solo uso interno administrativo.' },
+      { n: 5, group: 'Hábitos y Coaching', simple: 'Perfil Conductual del Alumno', db: 'perfiles_adherencia', desc: 'Resultado de las 5 preguntas iniciales e indicadores actuales.', rows: 'Arquetipo, hipótesis de trabajo, días meta por semana, color del semáforo, % constancia, días rescatados y retorno promedio.', rls: 'Solo visible para ese alumno y su entrenador asignado.' },
+      { n: 6, group: 'Hábitos y Coaching', simple: 'Plan Semanal Activo', db: 'planes_semanales', desc: 'La configuración general de la semana del alumno.', rows: 'Días por semana acordados, si está en Semana de Descarga (fecha límite) y si es el plan vigente.', rls: 'Solo el alumno dueño del plan y su coach asignado acceden a sus filas.' },
+      { n: 7, group: 'Hábitos y Coaching', simple: 'Días del Plan (Completo y Rápido)', db: 'sesiones_plan_dual', desc: 'El detalle de cada día de entrenamiento dentro de su semana.', rows: 'Día, horario acordado, recordatorio cotidiano, marca de Día Comodín, versión completa (ej. 50m) y versión rápida (ej. 18m).', rls: 'Hereda el aislamiento por dueño del plan; prohibido cruzar datos entre alumnos.' },
+      { n: 8, group: 'Hábitos y Coaching', simple: 'Registros Diarios (Check-ins)', db: 'checkins_adherencia', desc: 'Cada día que el alumno marca cómo le fue entrenando.', rows: 'Fecha, estado (Ideal, Mínima, No pude o Descanso Protegido), obstáculo elegido, energía (1-5), dificultad (1-5) y nota breve.', rls: 'Cada alumno crea y consulta solo sus propios registros; el coach solo ve los de sus alumnos asignados.' },
+      { n: 9, group: 'Hábitos y Coaching', simple: 'Consejos Dados al Alumno', db: 'intervenciones_aplicadas', desc: 'Historial de qué sugerencia mostró la app y si ayudó.', rows: 'Registro asociado, estrategia sugerida, explicación mostrada y respuesta del alumno (Sí / A medias / No).', rls: 'El alumno solo responde feedback sobre sus propias sugerencias.' },
+      { n: 10, group: 'Hábitos y Coaching', simple: 'Preferencias Aprendidas', db: 'pesos_intervenciones_usuario', desc: 'Puntaje interno para aprender qué estrategia prefiere cada alumno.', rows: 'Usuario, obstáculo, consejo y puntaje calibrado entre 0.10 y 1.00.', rls: 'Aislado estrictamente por usuario; ajusta recomendaciones personales sin mezclar usuarios.' },
+      { n: 11, group: 'Hábitos y Coaching', simple: 'Entrevistas y Turnos 1-a-1', db: 'entrevistas_1a1', desc: 'Citas pedidas para conversar entre alumno y entrenador.', rows: 'Fecha, hora, estado (pendiente, confirmada, completada), notas del alumno, guion sugerido y acuerdo final.', rls: 'Solo intervienen el alumno solicitante y su coach asignado.' },
+      { n: 12, group: 'Hábitos y Coaching', simple: 'Mensajes y Recetas del Coach', db: 'prescripciones_coach', desc: 'Acciones que el coach envía directo al inicio del alumno.', rows: 'Tipo (Rescate, Semana Descarga, Calibrar, Acuerdo), título, mensaje, fijado arriba y fecha en que el alumno tocó "Entendido".', rls: 'Solo el coach autor y el alumno destinatario ven estas filas.' },
+      { n: 13, group: 'Legal y Seguridad', simple: 'Permisos Legales Aceptados', db: 'consentimientos_legales', desc: 'Comprobante de que la persona aceptó términos, privacidad y apto físico.', rows: 'Versión aceptada, casillas obligatorias, fecha exacta y registro de consentimiento.', rls: 'Inmutable para alumnos comunes; consultable por auditoría legal y exportación propia ARCO.' },
+      { n: 14, group: 'Legal y Seguridad', simple: 'Pedidos ARCO y Arrepentimiento', db: 'solicitudes_arco_arrepentimiento', desc: 'Solicitudes de bajar datos, corregirlos, borrar cuenta o arrepentirse.', rows: 'Código de trámite, tipo, detalle, estado, fecha y anonimización automática al borrar una cuenta.', rls: 'Alta pública protegida para Arrepentimiento; seguimiento restringido únicamente al Administrador.' },
+      { n: 15, group: 'Legal y Seguridad', simple: 'Registro de Intentos y Seguridad', db: 'logs_seguridad_auditoria', desc: 'Bitácora de intentos fallidos de ingreso, bloqueos o fallos técnicos.', rows: 'Nivel, código de evento (sin contraseñas), ruta, código HTTP, IP y fecha.', rls: 'Exclusivo del rol ADMIN en Torre Privada; ningún alumno o coach puede leerlo.' },
+      { n: 16, group: 'Acceso Moderno', simple: 'Enlaces Temporales de Clave / Mail', db: 'tokens_autenticacion', desc: 'Guarda solo códigos encriptados para recuperar clave o confirmar correo.', rows: 'Hash de seguridad irreversible, tipo (recupero/verificación), vencimiento y un único uso.', rls: 'Jamás se expone por API; se verifica internamente en el servidor y vence automáticamente.' },
+      { n: 17, group: 'Acceso Moderno', simple: 'Llaves de Huella / Face ID', db: 'webauthn_credenciales', desc: 'Dispositivos que cada usuario vinculó para entrar sin escribir clave.', rows: 'Nombre del dispositivo, llave pública criptográfica, contador anti-copia y último uso.', rls: 'Solo el dueño de la cuenta lista o quita sus propios dispositivos vinculados.' },
+      { n: 18, group: 'Acceso Moderno', simple: 'Desafíos Efímeros de Biometría', db: 'webauthn_desafios', desc: 'Códigos de validación de 5 minutos al apoyar la huella o rostro.', rows: 'Desafío único aleatorio, tipo (registro/login), vencimiento y marca de un solo uso.', rls: 'Uso exclusivo del servidor para evitar reutilización de intentos biométricos.' },
+      { n: 19, group: 'Acceso Moderno', simple: 'Suscripciones de Notificaciones', db: 'push_suscripciones', desc: 'Permisos de navegador/celular para recibir alertas futuras en el teléfono.', rows: 'Dirección de envío del navegador, llaves de cifrado y si el aviso sigue activo.', rls: 'Cada usuario administra únicamente sus propios permisos desde Perfil → App.' }
+    ];
+
+    const QUESTION_BLOCKS = [
+      {
+        block: 'Bloque 1 — Primera impresión, tono y marca',
+        items: [
+          { id: 'q1', text: '1. Al abrir la app y ver las pantallas, ¿sentís que habla con tu tono de voz y representa a @entrenhabitos, o cambiarías palabras, colores o nombres de pestañas?', why: 'Ajustar lenguaje cotidiano, cercanía y estética sin perder claridad.' },
+          { id: 'q2', text: '2. ¿Los 20 avatares inclusivos y la opción de foto propia cubren bien la diversidad de tus alumnos, o sumarías algún estilo o insignia especial?', why: 'Validar que nadie se sienta afuera desde el perfil inicial.' },
+          { id: 'q3', text: '3. Las 5 preguntas iniciales detectan el perfil automáticamente. En tus entrevistas reales, ¿qué pregunta clave hacés siempre que deberíamos incluir?', why: 'Afinar el inicio para evitar repreguntar cosas en la primera llamada.' }
+        ]
+      },
+      {
+        block: 'Bloque 2 — Plan semanal, días difíciles y registro diario',
+        items: [
+          { id: 'q4', text: '4. Hoy el Plan muestra ejercicios simples para no abrumar. ¿Preferís mantenerlo liviano así, o necesitás anotar kilos/repeticiones o ver videos de cada ejercicio?', why: 'Definir si la app sigue enfocada en adherencia pura o suma planilla de cargas.' },
+          { id: 'q5', text: '5. Cuando un alumno usa el Plan rápido de 15–20 min en un día difícil, ¿preferís que sea versión corta en el gimnasio, variante en casa sin elementos, o ambas?', why: 'Calibrar las rutinas de rescate que armamos en su semana.' },
+          { id: 'q6', text: '6. ¿En qué horario imaginás que tus alumnos usen el registro diario: a la tarde antes de faltar para rescatarlos a tiempo, o a la noche como cierre del día?', why: 'Elegir el horario y mensaje ideal cuando encendamos los recordatorios.' }
+        ]
+      },
+      {
+        block: 'Bloque 3 — Obstáculos, consejos y tu toque personal',
+        items: [
+          { id: 'q7', text: '7. Los 5 obstáculos actuales son falta de tiempo, poca energía, cambio de rutina, imprevisto del gym y culpa. ¿Falta algún motivo real por el que abandonan tus alumnos?', why: 'Asegurar que el selector cubra todos sus casos reales.' },
+          { id: 'q8', text: '8. Cuando aparece un obstáculo, ¿te interesaría poder grabar audios o videos tuyos de 45 segundos dentro de cada consejo hablándole directo al alumno?', why: 'Medir el valor de sumar material audiovisual propio en la siguiente etapa.' },
+          { id: 'q9', text: '9. Si un alumno falla varios días seguidos y los consejos automáticos no alcanzan, ¿querés que la app le sugiera agendar una sesión 1-a-1 con vos?', why: 'Definir el puente entre ayuda automática y entrevista humana.' }
+        ]
+      },
+      {
+        block: 'Bloque 4 — Tu Panel de Coach y las reuniones 1-a-1',
+        items: [
+          { id: 'q10', text: '10. En tu Semáforo (Verde / Amarillo / Rojo), ¿cuál es exactamente tu criterio para marcar a alguien en Rojo: 2 faltas seguidas, días sin registrar o alta dificultad?', why: 'Ajustar la alarma temprana a su forma real de trabajar.' },
+          { id: 'q11', text: '11. Probando tus 4 botones en vivo (Mensaje de rescate, Semana de descarga, Calibrar a 2 días y Fijar acuerdo), ¿hay otra indicación rápida que te falte mandar en 1 clic?', why: 'Completar las intervenciones prácticas del entrenador.' },
+          { id: 'q12', text: '12. En el Guion 1-a-1 y Turnos: ¿necesitás además una libreta de notas privadas guardadas solo para vos que el alumno nunca vea?', why: 'Decidir si priorizamos notas clínicas confidenciales para el coach.' }
+        ]
+      },
+      {
+        block: 'Bloque 5 — Lanzamiento real y próximos pasos',
+        items: [
+          { id: 'q13', text: '13. Para empezar con alumnos reales: ¿con cuántas personas harías la primera prueba (ej. 5 a 10), y te gustaría sumar también botón de Google y dominio propio para mails?', why: 'Ordenar la limpieza de cuentas demo y la etapa de dominio propio / Google.' },
+          { id: 'q14', text: '14. Armamos una idea de premios "Anti-Culpa" (premiar rescatar días difíciles o volver pronto después de faltar, sin castigar ceros). ¿Te gustaría aplicarla o preferís mantener el estilo sobrio?', why: 'Validar si sumamos gamificación positiva o mantenemos el diseño actual.' }
+        ]
+      }
+    ];
+
+    const RF_ITEMS = [
+      { code: 'RF-01', title: 'Onboarding y Evaluación Inicial', ui: 'OnboardingView.jsx (5 pasos)', api: 'POST /students/:id/onboarding · perfiles_adherencia', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-02', title: 'Hipótesis de Adherencia Automática', ui: 'OnboardingView · CoachDossierView', api: 'RulesEngine.evaluateOnboarding', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-03', title: 'Co-diseño Plan Semanal Dual', ui: 'PlanDualView.jsx (días, horarios, dual)', api: 'PUT /students/:id/plan · sesiones_plan_dual', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-04', title: 'Rutina de Emergencia («Día Difícil»)', ui: 'PlanDualView + MinimaTimerModal', api: 'sesiones_plan_dual.minima_*', status: 'partial', label: '90% (editor granular opcional)' },
+      { code: 'RF-05', title: 'Conmutador Ideal vs. Mínimo', ui: 'PlanDualView · HoyView', api: 'getStudentSummary', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-06', title: 'Registro Breve Diario (<45s)', ui: 'CheckInView.jsx + HoyView presets', api: 'POST /students/:id/checkins', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-07', title: 'Captura Guiada 5 Barreras MECE', ui: 'CheckInView.jsx (B1..B5)', api: 'chk_barrera_obligatoria (SQL)', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-08', title: 'Dificultad y Batería de Energía (1..5)', ui: 'CheckInView', api: 'checkins_adherencia (dificultad, energia)', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-09', title: 'Motor Recomendaciones Adaptativas', ui: 'CheckInView (tarjeta INT-01..07)', api: 'RulesEngine.evaluateCheckIn', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-10', title: 'Protocolo Never Miss Twice', ui: 'CheckInView (INT-05) + HoyView', api: 'recalculateStudentMetrics', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-11', title: 'Contingencia, Semana Descarga y Comodín', ui: 'HoyView (Comodín) + CoachDossier', api: 'POST /plan/move-to-wildcard & /prescriptions', status: 'partial', label: '95% (wizard viajes opcional)' },
+      { code: 'RF-12', title: 'Validación «¿Ayudó?» y Pesos Bayesianos', ui: 'CheckInView (Sí / A medias / No)', api: 'POST .../interventions/:id/feedback', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-13', title: 'Panel Profesional Coach (Semáforo)', ui: 'CoachDashboardView.jsx', api: 'GET /coach/dashboard & /students', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-14', title: 'Ficha Detallada de Asesorado (360°)', ui: 'CoachDossierView.jsx', api: 'GET /coach/students/:id/dossier', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-15', title: 'Generador de Talking Points 1-a-1', ui: 'CoachScriptView.jsx', api: 'RulesEngine.buildTalkingPoints', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-16', title: 'Informe Visual de Progreso', ui: 'ProgressView.jsx + AdherenceRing', api: 'GET /students/:id/summary', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-17', title: 'Agendamiento 1-a-1 + .ics / Google', ui: 'ProgressView + CoachInterviewsView + calendarExport', api: 'POST /students/:id/interviews', status: 'ok', label: '100% Cubierto' },
+      { code: 'RF-18', title: 'Notas Clínicas y Acuerdos 1-a-1', ui: 'CoachScriptView + CoachInterviewsView', api: 'entrevistas_1a1.acuerdo_sesion', status: 'partial', label: '85% (nota privada futura)' },
+      { code: 'RNF-01', title: 'Usabilidad <45s y <=3 toques', ui: 'HoyView + CheckInView simplificado', api: 'tiempo_registro_seg', status: 'ok', label: 'Cumplido' },
+      { code: 'RNF-02', title: 'Latencia Motor <=200ms', ui: 'js/rules_engine.js en memoria', api: '43 tests en ~56ms · dbLatencyMs en ADMIN', status: 'ok', label: 'Cumplido' },
+      { code: 'RNF-03', title: 'Resiliencia Offline-First', ui: 'sw.js + offlineQueue.js (IndexedDB)', api: 'Sync automático al reconectar', status: 'ok', label: 'Cumplido (v2.5.0)' },
+      { code: 'RNF-04', title: 'Privacidad, Confidencialidad y RBAC', ui: 'RBAC + WebAuthn + TrustCenter + AdminShell', api: 'JWT token_version + scrypt + 19/19 RLS + ARCO', status: 'ok', label: 'Cumplido (Superado)' },
+      { code: 'RNF-05', title: 'Responsivo 320px-4K + Light/Dark', ui: 'Tailwind + index.css + Skeleton.jsx', api: 'Tabs arriba móviles + prefers-reduced-motion', status: 'ok', label: 'Cumplido' },
+      { code: 'RNF-06', title: 'Arquitectura Modular SaaS Multi-Tenant', ui: 'Capas React / API / RulesEngine / SQL', api: 'coach_asignado_id + pg/PGlite + Admin reportes', status: 'ok', label: 'Cumplido' }
+    ];
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Tabs & Toolbar
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['simple', 'borrador', 'extras', 'rls', 'preguntas', 'tecnica'].forEach((id) => {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== btn.dataset.tab);
+        });
+      });
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      document.documentElement.classList.toggle('light');
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    // Tab 1: Inspector & Pan/Zoom Archify
     function renderInspector(key) {
       const n = NODES[key];
       if (!n) return;
       document.getElementById('inspector').innerHTML = `
-        <span class="badge b-ok">${n.origin}</span>
-        <h2>${n.title}</h2>
-        <p style="font-size:13px;color:var(--text);margin:10px 0 14px 0;">${n.clientPitch}</p>
-        <div style="border-top:1px solid var(--border);padding-top:10px;">
-          <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Implementación Técnica Exacta</div>
-          <code>${n.tech}</code>
+        <span class="badge ${n.badgeClass}">${esc(n.badge)}</span>
+        <h2>${esc(n.title)}</h2>
+        <div class="inspector-box">
+          <h4>Qué es y cómo se usa hoy</h4>
+          <p style="margin:0;font-size:13.5px;">${esc(n.what)}</p>
         </div>
+        <div class="inspector-box">
+          <h4>Por qué suma valor para vos y tus alumnos</h4>
+          <p style="margin:0;font-size:13.5px;">${esc(n.why)}</p>
+        </div>
+        <details class="tech-fold">
+          <summary>Ver referencia técnica opcional (para desarrollo)</summary>
+          <code>${esc(n.tech)}</code>
+        </details>
       `;
     }
 
@@ -411,43 +731,215 @@
         renderInspector(el.dataset.node);
       });
     });
-    renderInspector('login');
+    renderInspector('inicio');
 
-    // Zoom & Pan en lienzo Archify
     let scale = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
     const stage = document.getElementById('stage');
     const viewport = document.getElementById('viewport');
     const applyTransform = () => {
-      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      stage.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
     };
-    document.getElementById('zoom-in').onclick = () => { scale = Math.min(1.5, scale + 0.12); applyTransform(); };
+    document.getElementById('zoom-in').onclick = () => { scale = Math.min(1.45, scale + 0.12); applyTransform(); };
     document.getElementById('zoom-out').onclick = () => { scale = Math.max(0.55, scale - 0.12); applyTransform(); };
     document.getElementById('zoom-reset').onclick = () => { scale = 1; panX = 0; panY = 0; applyTransform(); };
-    viewport.addEventListener('mousedown', (e) => {
+    viewport.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.node')) return;
-      dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+      dragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
     });
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      panX = e.clientX - startX; panY = e.clientY - startY; applyTransform();
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
     });
-    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('pointerup', () => { dragging = false; });
 
-    // Tabs y tema
-    document.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        ['simple', 'matriz', 'extras'].forEach((id) => {
-          document.getElementById('tab-' + id).classList.toggle('hidden', id !== btn.dataset.tab);
-        });
+    // Tab 2: Borrador vs App
+    let bFilter = 'all';
+    function renderBorradorTable() {
+      const q = document.getElementById('search-borrador').value.trim().toLowerCase();
+      const rows = BORRADOR_ITEMS.filter((item) => {
+        if (bFilter !== 'all' && item.type !== bFilter) return false;
+        if (!q) return true;
+        return (
+          item.tag.toLowerCase().includes(q) ||
+          item.req.toLowerCase().includes(q) ||
+          item.ui.toLowerCase().includes(q) ||
+          item.desc.toLowerCase().includes(q)
+        );
+      });
+      document.getElementById('borrador-tbody').innerHTML = rows.map((r) => `
+        <tr>
+          <td><span class="badge b-tech">${esc(r.tag)}</span></td>
+          <td><strong>${esc(r.req)}</strong></td>
+          <td><code>${esc(r.ui)}</code></td>
+          <td>${esc(r.desc)}</td>
+          <td><span class="badge b-ok">${esc(r.label)}</span></td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('search-borrador').addEventListener('input', renderBorradorTable);
+    document.querySelectorAll('[data-bfilter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-bfilter]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        bFilter = b.dataset.bfilter;
+        renderBorradorTable();
       });
     });
-    document.getElementById('btn-theme').addEventListener('click', () => {
-      document.documentElement.classList.toggle('light');
+    renderBorradorTable();
+
+    // Tab 3: Extras + Future
+    document.getElementById('extras-grid').innerHTML = EXTRAS.map((ex) => `
+      <article class="card">
+        <span class="badge b-extra">${esc(ex.tag)}</span>
+        <h4>${esc(ex.title)}</h4>
+        <p>${esc(ex.body)}</p>
+      </article>
+    `).join('');
+
+    document.getElementById('future-grid').innerHTML = FUTURE_ITEMS.map((fu) => `
+      <article class="card">
+        <span class="badge b-future">${esc(fu.tag)}</span>
+        <h4>${esc(fu.title)}</h4>
+        <p>${esc(fu.body)}</p>
+      </article>
+    `).join('');
+
+    // Tab 4: 19 Tablas RLS
+    let rlsFilter = 'all';
+    function renderRlsTable() {
+      const q = document.getElementById('search-rls').value.trim().toLowerCase();
+      const rows = RLS_TABLES.filter((t) => {
+        if (rlsFilter !== 'all' && t.group !== rlsFilter) return false;
+        if (!q) return true;
+        return (
+          t.simple.toLowerCase().includes(q) ||
+          t.db.toLowerCase().includes(q) ||
+          t.group.toLowerCase().includes(q) ||
+          t.desc.toLowerCase().includes(q) ||
+          t.rows.toLowerCase().includes(q) ||
+          t.rls.toLowerCase().includes(q)
+        );
+      });
+      document.getElementById('rls-tbody').innerHTML = rows.map((t) => `
+        <tr>
+          <td><strong>${t.n}</strong></td>
+          <td>
+            <strong>${esc(t.simple)}</strong><br/>
+            <span class="badge b-tech" style="margin-top:4px;">${esc(t.group)}</span>
+          </td>
+          <td><code>${esc(t.db)}</code></td>
+          <td>${esc(t.desc)}</td>
+          <td>${esc(t.rows)}</td>
+          <td>${esc(t.rls)}</td>
+        </tr>
+      `).join('');
+    }
+    document.getElementById('search-rls').addEventListener('input', renderRlsTable);
+    document.querySelectorAll('[data-rlsfilter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-rlsfilter]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        rlsFilter = b.dataset.rlsfilter;
+        renderRlsTable();
+      });
+    });
+    renderRlsTable();
+
+    // Tab 5: Questions + LocalStorage persistence
+    const STORAGE_KEY = 'entrenhabitos_client_interview_v25';
+    function loadQState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+    function saveQState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignorar si almacenamiento local bloqueado
+      }
+    }
+    function renderQuestions() {
+      const state = loadQState();
+      const container = document.getElementById('questions-container');
+      container.innerHTML = QUESTION_BLOCKS.map((blk) => `
+        <div class="q-block">
+          <div class="section-title">${esc(blk.block)}</div>
+          ${blk.items.map((item) => {
+            const saved = state[item.id] || { checked: false, note: '' };
+            return `
+              <div class="q-card ${saved.checked ? 'done' : ''}" data-qcard="${item.id}">
+                <div class="q-head">
+                  <input type="checkbox" data-qcheck="${item.id}" ${saved.checked ? 'checked' : ''} />
+                  <div class="q-text">${esc(item.text)}</div>
+                </div>
+                <div class="q-why">Qué nos ayuda a definir: ${esc(item.why)}</div>
+                <textarea class="q-note" data-qnote="${item.id}" placeholder="Anotá acá la respuesta del cliente...">${esc(saved.note || '')}</textarea>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-qcheck]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const st = loadQState();
+          const id = chk.dataset.qcheck;
+          st[id] = { ...(st[id] || {}), checked: chk.checked };
+          saveQState(st);
+          const card = container.querySelector(`[data-qcard="${id}"]`);
+          if (card) card.classList.toggle('done', chk.checked);
+        });
+      });
+
+      container.querySelectorAll('[data-qnote]').forEach((ta) => {
+        ta.addEventListener('input', () => {
+          const st = loadQState();
+          const id = ta.dataset.qnote;
+          st[id] = { ...(st[id] || {}), note: ta.value };
+          saveQState(st);
+        });
+      });
+    }
+    renderQuestions();
+
+    document.getElementById('btn-copy-notes').addEventListener('click', async () => {
+      const state = loadQState();
+      const lines = ['ENTRENHÁBITOS v2.5.0 — RESUMEN DE REUNIÓN CON EL CLIENTE', ''];
+      QUESTION_BLOCKS.forEach((blk) => {
+        lines.push(blk.block.toUpperCase());
+        blk.items.forEach((item) => {
+          const s = state[item.id] || {};
+          lines.push(`${s.checked ? '[x]' : '[ ]'} ${item.text}`);
+          if (s.note && s.note.trim()) {
+            lines.push(`   Respuesta: ${s.note.trim()}`);
+          }
+        });
+        lines.push('');
+      });
+      const out = lines.join('\n');
+      const msg = document.getElementById('copy-feedback');
+      try {
+        await navigator.clipboard.writeText(out);
+        msg.textContent = '¡Resumen copiado al portapapeles!';
+      } catch {
+        msg.textContent = 'No se pudo copiar automático; usá Imprimir / PDF.';
+      }
+      setTimeout(() => { msg.textContent = ''; }, 3500);
     });
 
-    // Tabla RF / RNF
+    document.getElementById('btn-clear-notes').addEventListener('click', () => {
+      saveQState({});
+      renderQuestions();
+    });
+
+    // Tab 6: RF / RNF
     let currentFilter = 'all';
     function renderRfTable() {
       const q = document.getElementById('search-rf').value.trim().toLowerCase();
@@ -461,18 +953,15 @@
           item.api.toLowerCase().includes(q)
         );
       });
-      document.getElementById('rf-tbody').innerHTML = rows
-        .map(
-          (r) => `
-          <tr>
-            <td><strong>${r.code}</strong></td>
-            <td>${r.title}</td>
-            <td><code>${r.ui}</code></td>
-            <td><code>${r.api}</code></td>
-            <td><span class="badge ${r.status === 'ok' ? 'b-ok' : 'b-part'}">${r.label}</span></td>
-          </tr>`
-        )
-        .join('');
+      document.getElementById('rf-tbody').innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>${esc(r.code)}</strong></td>
+          <td>${esc(r.title)}</td>
+          <td><code>${esc(r.ui)}</code></td>
+          <td><code>${esc(r.api)}</code></td>
+          <td><span class="badge ${r.status === 'ok' ? 'b-ok' : 'b-part'}">${esc(r.label)}</span></td>
+        </tr>
+      `).join('');
     }
     document.getElementById('search-rf').addEventListener('input', renderRfTable);
     document.querySelectorAll('[data-rffilter]').forEach((b) => {
@@ -484,16 +973,6 @@
       });
     });
     renderRfTable();
-
-    // Extras cards
-    document.getElementById('extras-grid').innerHTML = EXTRAS.map(
-      (ex) => `
-      <article class="card">
-        <span class="badge b-extra">${ex.tag}</span>
-        <h4>${ex.title}</h4>
-        <p>${ex.body}</p>
-      </article>`
-    ).join('');
   </script>
 </body>
 </html>

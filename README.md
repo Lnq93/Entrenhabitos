@@ -2,7 +2,7 @@
 
 > **Promesa de Producto:** *«Descubrí qué te hace abandonar la rutina y construí un sistema para mantenerlo en tu vida».*
 
-**Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
+**Última Actualización:** Domingo 29/11/2026 — 17:15 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
 **Estado del Proyecto:** Fase 1 (Backend Supabase/Node.js `19/19` RLS), Fase 2 (Web App React+Vite PWA Simplificada), Fase 3 (Despliegue en Vivo en [`https://entrenhabitos-app.netlify.app`](https://entrenhabitos-app.netlify.app)), Blindaje Legal/Seguridad (`R9`–`R11`) y **Oleada 1 (`v2.5.0`)** verificados  
 **Enfoque Estratégico:** Acompañamiento Híbrido 1-a-1 de Marca Personal (Fase 1) $\rightarrow$ Automatización Conductual (Fase 2) $\rightarrow$ Plataforma SaaS B2C/B2B2C (Fase 3)
 
@@ -40,7 +40,8 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 │   ├── ARQUITECTURA_BASE_DE_DATOS.md                # [BD] Esquema productivo completo de 19 tablas PostgreSQL/Supabase, MER y RLS
 │   ├── R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md# [R10] Matriz completa Requerimientos ↔ Pantallas ↔ API ↔ SQL + Guía visual
 │   ├── R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md       # [R11] Auditoría defensiva local, hallazgos SEC-01..14, hardening OWASP y suite E2E
-│   ├── visualizador_trazabilidad_entrenhabitos.html # [Archify] Mapa visual interactivo (Vista Simple cliente + Matriz RF/RNF + Extras)
+│   ├── visualizador_trazabilidad_entrenhabitos.html # [Archify] Mapa visual interactivo v2.5.0 (Vista Simple + Borrador↔App + 19 Tablas RLS + 14 Preguntas)
+│   ├── PRESENTACION_Y_PREGUNTAS_CLIENTE.md        # Guía sin tecnicismos para presentar al cliente + 14 preguntas clave
 │   ├── HISTORIAL_CAMBIOS_DETALLADO.md               # Registro retroactivo commit a commit con Día, Fecha, Hora (GMT-3) y cambios
 │   └── BITACORA_DESARROLLO.md                       # Cronología GMT-3, Proceso 1 ARCO, Proceso 2 ADMIN, Oleada 1 y recetas Guia_Ingenieria_IA
 ├── backend\                                         # [Fase 1+3] API REST Node.js + Express + PostgreSQL/Supabase (19 tablas RLS, WebAuthn, Push)
@@ -90,10 +91,10 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 
 5. **[`docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md`](docs/R6_ARQUITECTURA_TECNICA_REACT_SQL.md) — Arquitectura Técnica de Producción: JavaScript, React / React Native y Base de Datos SQL (R6)**
    - **Arquitectura Full-Stack JavaScript (Monorepo):** App Móvil para el Alumno en **React Native + Expo**, Panel Profesional para el Entrenador en **React.js Web**, y paquete compartido `@entrenhabitos/core` reutilizando `rules_engine.js`.
-   - **Diseño Inicial del Modelo Relacional SQL (PostgreSQL):** Primer esquema de 9 tablas y consultas analíticas base. Para el esquema productivo vigente de **15 tablas**, ver [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](docs/ARQUITECTURA_BASE_DE_DATOS.md).
+   - **Diseño Inicial del Modelo Relacional SQL (PostgreSQL):** Primer esquema de 9 tablas y consultas analíticas base. Para el esquema productivo vigente de **19 tablas (`19/19` RLS)**, ver [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](docs/ARQUITECTURA_BASE_DE_DATOS.md).
 
-6. **[`docs/ARQUITECTURA_BASE_DE_DATOS.md`](docs/ARQUITECTURA_BASE_DE_DATOS.md) — Arquitectura Completa de Base de Datos (15 Tablas PostgreSQL / Supabase)**
-   - Diagrama Entidad-Relación (`erDiagram`), diccionario completo columna por columna de las **15 tablas** (`usuarios`, catálogos, núcleo conductual, prescripciones, consentimientos legales ARCO y auditoría de seguridad), **14 índices**, política **RLS Fail-Closed (15/15)**, cascada de supresión ARCO y ciclo de migraciones (`001` a `004` + semilla `002`).
+6. **[`docs/ARQUITECTURA_BASE_DE_DATOS.md`](docs/ARQUITECTURA_BASE_DE_DATOS.md) — Arquitectura Completa de Base de Datos (19 Tablas PostgreSQL / Supabase con RLS)**
+   - Guía simple de RLS (`Row Level Security`), diagrama Entidad-Relación (`erDiagram`), diccionario completo columna por columna de las **19 tablas** (`usuarios`, catálogos, núcleo conductual, prescripciones, consentimientos ARCO, auditoría y biometría/tokens/push), **18 índices**, política **RLS Fail-Closed (19/19)** y cascada ARCO.
 
 6. **[`docs/R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md`](docs/R7_GUION_ENTREVISTA_CLIENTE_PROTOTIPO.md) — Guion de Entrevista con el Cliente y Validación del Prototipo Móvil Dual (R7)**
    - **Triangulación Estratégica:** Cruce entre el `Borrador Marca Personal Entrenhábitos.pdf`, el perfil real del **Lic. Mariano David Cáceres (`@entrenhabitos` — Neuropsicólogo & Personal Trainer)** y el prototipo móvil dual `v2.2.0` (`🏋️‍♂️ Vista Cliente` + `📋 Vista Coach Móvil`).
@@ -110,8 +111,8 @@ c:\Users\lauta\Proyectos\PROYECTO ENTRENHABITOS\
 9. **[`docs/HISTORIAL_CAMBIOS_DETALLADO.md`](docs/HISTORIAL_CAMBIOS_DETALLADO.md) y [`docs/BITACORA_DESARROLLO.md`](docs/BITACORA_DESARROLLO.md) — Registro Histórico con Día/Fecha/Hora y Recetas `Guia_Ingenieria_IA`**
    - Trazabilidad retroactiva completa desde el `22/10/2026` hasta `v2.5.0` (`29/11/2026 02:05 GMT-3`) detallando todo lo agregado, modificado y simplificado, junto a la bitácora y recetas probadas.
 
-11. **[`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](docs/visualizador_trazabilidad_entrenhabitos.html) — Trazabilidad Requerimientos ↔ Sistema y Guía Visual (R10)**
-    - Cruce completo de los **5 pilares originales del cliente**, **`RF-01` a `RF-18`**, **`RNF-01` a `RNF-06`**, guía visual pantalla por pantalla y detalle de las **10 funcionalidades extra** fuera del borrador inicial, acompañado por un visualizador interactivo HTML abrible con doble clic en cualquier navegador.
+11. **[`docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md`](docs/R10_TRAZABILIDAD_REQUERIMIENTOS_VS_SISTEMA.md), [`docs/PRESENTACION_Y_PREGUNTAS_CLIENTE.md`](docs/PRESENTACION_Y_PREGUNTAS_CLIENTE.md) y [`docs/visualizador_trazabilidad_entrenhabitos.html`](docs/visualizador_trazabilidad_entrenhabitos.html) — Trazabilidad y Presentación al Cliente (`R10` / `v2.5.0`)**
+    - Cruce completo de los **5 pilares originales del cliente**, **`RF-01` a `RF-18`**, **`RNF-01` a `RNF-06`**, guía visual pantalla por pantalla y detalle de las **16 funcionalidades extra** fuera del borrador inicial, acompañado por la guía simple sin tecnicismos (`PRESENTACION_Y_PREGUNTAS_CLIENTE.md`) y el visualizador HTML interactivo (`19` tablas RLS + checklist de `14` preguntas).
 
 12. **[`docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md`](docs/R11_AUDITORIA_SEGURIDAD_Y_HARDENING.md) — Auditoría Defensiva de Seguridad y Hardening OWASP (`SEC-01`..`SEC-10`)**
     - Registro completo de debilidades detectadas y remediadas (revocación real de JWT vía `token_version`, Fail-Closed `JWT_SECRET`, pinning `HS256`, rate limiting anti-fuerza bruta `429`, aislamiento multi-tenant entre coaches, anti-mass-assignment y límites de payload `100kb`) verificadas localmente mediante `npm.cmd --prefix backend run test:security`.

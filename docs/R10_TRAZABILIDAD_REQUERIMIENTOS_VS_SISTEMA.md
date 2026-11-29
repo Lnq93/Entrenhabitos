@@ -2,7 +2,8 @@
 
 **Proyecto:** Entrenhábitos — Ecosistema de Adherencia y Seguimiento 1-a-1  
 **Versión de Sistema Documentada:** `v2.5.0` (Web App React PWA + API Express Serverless + PostgreSQL Supabase Cloud `19` tablas RLS)  
-**Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`)  
+**Última Actualización:** Domingo 29/11/2026 — 17:10 (`GMT-3`)  
+**Guía Simple para el Cliente:** [`docs/PRESENTACION_Y_PREGUNTAS_CLIENTE.md`](PRESENTACION_Y_PREGUNTAS_CLIENTE.md)  
 **Complemento Interactivo (abrir en navegador):** [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html)
 
 ---
@@ -49,7 +50,7 @@ flowchart LR
         EH["createErrorHandler(db)<br/>Auditoría determinista 401/403/5xx"]
     end
 
-    subgraph DB["🗄️ Supabase PostgreSQL (15 Tablas con RLS Fail-Closed)"]
+    subgraph DB["🗄️ Supabase PostgreSQL (19 Tablas con RLS Fail-Closed)"]
         DB1["usuarios · perfiles_adherencia<br/>planes_semanales · sesiones_plan_dual"]
         DB2["checkins_adherencia · intervenciones_aplicadas<br/>pesos_intervenciones_usuario · catalogos"]
         DB3["entrevistas_1a1 · prescripciones_coach<br/>app_metadata"]
@@ -146,7 +147,7 @@ Esta guía está pensada para mostrarle al cliente **qué ve en cada pantalla** 
 
 ### 4.4 Consola Privada de Administración y Avisos Transversales (`AdminShell` + `TrustCenterModal` + `UpdatePromptBanner`)
 * **`TrustCenterModal`:** Accesible desde Login y botón Escudo (`ShieldCheck`) en Alumno/Coach/Admin — Privacidad B2C/B2B + AAIP, Términos + Deslinde Médico, 10 FAQs buscables + consulta, Autogestión ARCO (Exportar JSON, Rectificar, Oposición, Supresión en cascada) y Botón de Arrepentimiento sin login.
-* **`AdminShell` (Torre de Control `ADMIN`):** Visible únicamente al autenticarse como `ADMIN` — Telemetría DB + estado `15/15` tablas RLS, Logs de seguridad (`401`/`403`/`429`/`5xx`/`ADMIN_LOGIN`), Auditoría legal y bandeja ARCO, rotación de clave admin y chequeo manual de actualizaciones PWA.
+* **`AdminShell` (Torre de Control `ADMIN`):** Visible únicamente al autenticarse como `ADMIN` — Telemetría DB + estado `19/19` tablas RLS, Logs de seguridad (`401`/`403`/`429`/`5xx`/`ADMIN_LOGIN`), Auditoría legal y bandeja ARCO, rotación de clave admin y chequeo manual de actualizaciones PWA.
 * **`UpdatePromptBanner`:** Al detectar nuevo `buildId` o Service Worker esperando, muestra aviso superior con botones **«Instalar ahora»** y **«Luego»** sin cortar la sesión.
 
 ---

@@ -1,7 +1,7 @@
 # Bitácora Cronológica de Desarrollo y Continuidad — Entrenhábitos
 
 > Registro técnico y estratégico en tiempo real (`GMT-3` Argentina) que documenta decisiones de arquitectura, despliegues en nube, cumplimiento legal argentino y **lecciones verificadas listas para integrar en [`Guia_Ingenieria_IA`](../../Guia_Ingenieria_IA/README.md)**.  
-> **Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
+> **Última Actualización:** Domingo 29/11/2026 — 17:15 (`GMT-3`) · **Versión Activa:** `v2.5.0`  
 > **Registro Forense Commit por Commit (retroactivo y actual):** Ver [`docs/HISTORIAL_CAMBIOS_DETALLADO.md`](HISTORIAL_CAMBIOS_DETALLADO.md).
 
 ---
@@ -121,9 +121,12 @@ Se ejecutó de extremo a extremo todo el alcance que **no requería credenciales
    * **Modo Claro / Oscuro (`useTheme.js`)** sincronizado con la preferencia del perfil.
    * **20 Avatares Inclusivos y Divertidos + Foto WebP (`avatars.js`, `AvatarDisplay.jsx`, `imageCompress.js`, `ProfileModal.jsx`):** 12 retratos diversos (múltiples tonos de piel, peinados, hiyab, anteojos, persona mayor y deportista en silla de ruedas) + 8 mascotas/íconos de movimiento, junto a carga y compresión local de foto a WebP (`200x200`, `<70 KB`).
    * **Agenda 1-a-1 (`.ics` + Google Calendar), Timer Versión Mínima, Cola Offline `IndexedDB` y Aviso PWA:** exportación de citas en `ProgressView` y `CoachInterviewsView`, cronómetro SVG con WakeLock en `MinimaTimerModal.jsx`, cola offline automática en `offlineQueue.js` + `StudentShell.jsx`, `manifest.webmanifest` mejorado y `UpdatePromptBanner.jsx` (`v2.5.0`).
-4. **Pendientes Claramente Separados:**
-   * **Oleada 2 (Requiere 3 datos externos del usuario):** configurar `ADMIN_EMAIL` privado fuera de GitHub (`db:admin`), conectar proveedor transaccional (`RESEND_API_KEY` + `EMAIL_FROM`) / llaves `VAPID_*`, y decidir activación de Google OAuth.
-   * **Propuesta Futura para el Cliente (No implementada aún en UI):** Gamificación Anti-Culpa (recompensando rescates en Versión Mínima, *Never Miss Twice*, velocidad de retorno y *Descanso Protegido*, sin penalización por ceros).
+4. **Pendientes Claramente Separados y Decisiones Vigentes (29/11/2026 · 17:15 `GMT-3`):**
+   * **Perfiles Demo Conservados hasta Presentación:** Se mantienen explícitamente las tarjetas *"Probar en 1 clic"* y las credenciales precargadas en `LoginView.jsx` porque todavía **no se realizó la presentación en vivo al cliente**; su limpieza (`ENABLE_DEMO_MODE=false` y retiro de claves precargadas + enlace manual de recupero por WhatsApp si aplica) queda agendada para después de validar con Mariano.
+   * **Proveedor de Correos Automáticos Postergado:** Como aún no se cuenta con dominio propio, se mantiene el modo diferido seguro sin envíos reales (`EMAIL_PROVIDER=disabled`), dejándolo como mejora futura para cuando exista dominio propio.
+   * **Paquete de Presentación Sin Tecnicismos y Detalle 19/19 RLS:** Creada [`docs/PRESENTACION_Y_PREGUNTAS_CLIENTE.md`](PRESENTACION_Y_PREGUNTAS_CLIENTE.md), actualizado [`docs/visualizador_trazabilidad_entrenhabitos.html`](visualizador_trazabilidad_entrenhabitos.html) (`v2.5.0`, con pestaña Borrador↔App, 19 Tablas RLS y checklist interactivo de 14 preguntas) y ampliado el diccionario completo 1..19 en [`docs/ARQUITECTURA_BASE_DE_DATOS.md`](ARQUITECTURA_BASE_DE_DATOS.md).
+   * **Oleada 2 (Cuando avancemos a producción pública):** configurar `ADMIN_EMAIL` privado fuera de GitHub (`db:admin`), conectar dominio propio + proveedor de correo + llaves `VAPID_*` para Push y cron mail de `daily-audit.mjs`, definir login con Google, y evaluar la propuesta de Gamificación Anti-Culpa tras la reunión con el cliente.
+   * **Mejora Visual Solicitada en Curso (`29/11/2026` tarde):** Reemplazo de avatares SVG actuales por avatares inclusivos y elaborados con **DiceBear** + animación fitness de saludo/flexión de brazo, transiciones fluidas entre pantallas (`StudentShell`/`CoachShell`) y cambio suave Claro/Oscuro + análisis de 2–3 paletas de color distintivas para presentar opciones al cliente.
 
 ---
 

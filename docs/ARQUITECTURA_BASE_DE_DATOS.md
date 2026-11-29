@@ -1,7 +1,7 @@
 # Arquitectura Completa de Base de Datos — Entrenhábitos (PostgreSQL 17 / Supabase)
 
 **Proyecto:** Entrenhábitos — Plataforma de Adherencia y Formación de Hábitos en el Gimnasio  
-**Última Actualización:** Domingo 29/11/2026 — 02:05 (`GMT-3`) · Versión `v2.5.0`  
+**Última Actualización:** Domingo 29/11/2026 — 17:10 (`GMT-3`) · Versión `v2.5.0`  
 **Motor Productivo:** PostgreSQL 17 en Supabase Cloud (`sa-east-1`)  
 **Motor de Pruebas Locales:** PGlite en memoria (`@electric-sql/pglite`)  
 **Política de Seguridad:** Row Level Security (**RLS Fail-Closed**) habilitada en el **100% de las tablas (19/19)**  
@@ -24,6 +24,33 @@ Entrenhábitos utiliza un modelo relacional estricto orientado a telemetría con
    - **Núcleo Conductual, Planes Duales y Seguimiento 1-a-1 (8):** `perfiles_adherencia`, `planes_semanales`, `sesiones_plan_dual`, `checkins_adherencia`, `intervenciones_aplicadas`, `pesos_intervenciones_usuario`, `entrevistas_1a1`, `prescripciones_coach`
    - **Cumplimiento Legal AR y Auditoría de Seguridad (3):** `consentimientos_legales`, `solicitudes_arco_arrepentimiento`, `logs_seguridad_auditoria`
    - **Autenticación Moderna, Biometría WebAuthn y Web Push (4 — Migración `006`):** `tokens_autenticacion`, `webauthn_credenciales`, `webauthn_desafios`, `push_suscripciones`
+
+### 1.1. Guía Rápida en Lenguaje Simple: Qué es RLS y Qué Guarda Cada Una de las 19 Tablas
+
+> **¿Qué significa RLS (*Row Level Security* / Seguridad a Nivel de Fila)?**  
+> Imaginá que la base de datos tiene **19 carpetas cerradas con llave**. Con **RLS activado en las 19/19 tablas**, aunque alguien intentara entrar desde afuera por su cuenta sin pasar por las reglas del servidor, la base de datos **bloquea por defecto toda lectura y escritura**. Cada persona solo puede acceder a **sus propias filas** (por ejemplo, un alumno ve únicamente su plan y sus registros; un entrenador ve solo a los alumnos asignados a su cohorte; y nadie ve contraseñas ni trámites ajenos).
+
+| # | Tabla en Base de Datos | Nombre Simple | Qué guarda (en palabras cotidianas) | Filas / Datos principales | Regla RLS (Quién accede) |
+| :-: | :--- | :--- | :--- | :--- | :--- |
+| **1** | `usuarios` | Cuentas y Perfiles | Usuarios registrados (alumnos, coach, admin) | Nombre, correo, clave encriptada (`scrypt`), rol, edad, ocupación, avatar/foto, tema visual, coach asignado, `token_version` | Cero acceso anónimo directo; cada usuario edita solo su perfil y jamás se exponen hashes ni admins. |
+| **2** | `catalogo_barreras` | 5 Obstáculos Base | Las 5 familias de frenos al entrenar | Tiempo, energía, cambio de rutina, imprevisto del gym y culpa/todo-o-nada | Solo lectura controlada desde la API; ningún alumno puede alterarla. |
+| **3** | `catalogo_intervenciones` | 7 Consejos Base | Las 7 estrategias prácticas de rescate | Título, duración estimada, explicación empática y pasos concretos (`INT-01` a `INT-07`) | Solo lectura controlada desde la API; protege la integridad del método. |
+| **4** | `app_metadata` | Control de Versión | Bandera interna para no duplicar demos | Clave de versión y marca de tiempo de inicialización | Uso interno de servidor/migraciones; oculta a usuarios comunes. |
+| **5** | `perfiles_adherencia` | Perfil Conductual | Resultado del diagnóstico inicial y métricas | Arquetipo, hipótesis, días meta/semana, semáforo (`verde`/`amarillo`/`rojo`), % constancia, salvataje, retorno promedio | Solo el alumno dueño y su coach asignado (`coach_asignado_id`). |
+| **6** | `planes_semanales` | Plan Semanal | Configuración general de la semana | Días por semana acordados, modo Semana de Descarga (`descarga_hasta`), vigencia | Solo el alumno dueño y su coach asignado. |
+| **7** | `sesiones_plan_dual` | Días del Plan | Detalle diario completo vs. rápido | Día, horario fijo, gatillo cotidiano, marca de Día Comodín, rutina ideal y rutina mínima | Aislado por pertenencia al plan del alumno y su coach. |
+| **8** | `checkins_adherencia` | Registros Diarios | Cada día que el alumno marca cómo le fue | Fecha, estado (`ideal`, `minima`, `missed`, `descanso_protegido`), barrera, energía `1-5`, dificultad `1-5`, tiempo | Cada alumno crea/lee sus registros; el coach solo ve los de sus alumnos asignados. |
+| **9** | `intervenciones_aplicadas` | Consejos Entregados | Qué recomendación salió y si sirvió | Registro origen, estrategia aplicada, explicación y feedback (`si`, `parcial`, `no`) | El alumno solo evalúa sus propias recomendaciones. |
+| **10** | `pesos_intervenciones_usuario` | Aprendizaje Personal | Qué estrategia prefiere cada persona | Peso calibrado `0.10..1.00` por usuario, barrera y estrategia | Aislado estrictamente por usuario para adaptar sus recomendaciones. |
+| **11** | `entrevistas_1a1` | Turnos y Acuerdos | Reuniones 1-a-1 pedidas y cerradas | Fecha, hora, estado, notas del alumno, guion de charla generado, acuerdo y cierre | Solo visibles entre el alumno solicitante y su coach asignado. |
+| **12** | `prescripciones_coach` | Mensajes del Coach | Intervenciones enviadas en vivo al alumno | Mensaje de rescate, semana descarga, calibración o acuerdo fijado, y acuse de lectura | Solo accesibles para el coach emisor y el alumno destinatario. |
+| **13** | `consentimientos_legales` | Permisos Legales AR | Trazabilidad legal exigida por Ley 25.326 | Versión de términos/privacidad, datos sensibles, apto físico, IP y fecha exacta | Auditado por usuario propio o administrador legal. |
+| **14** | `solicitudes_arco_arrepentimiento` | Trámites ARCO / Baja | Pedidos de exportar, corregir, borrar o arrepentirse | Código de trámite, tipo, detalle, estado, plazos y anonimización automática al borrar cuenta | Alta segura sin revelar datos; seguimiento exclusivo de `ADMIN`. |
+| **15** | `logs_seguridad_auditoria` | Registro de Seguridad | Intentos fallidos, bloqueos y alertas técnicas | Nivel, código de evento (sin contraseñas), ruta, status HTTP (`401`/`403`/`429`/`5xx`), IP, fecha | Exclusivo del panel privado `ADMIN`; invisible para alumnos y coaches. |
+| **16** | `tokens_autenticacion` | Tokens Temporales | Recupero de clave y confirmación de correo | Solo hash SHA-256 irreversible, tipo, expiración y marca de uso único | Nunca sale en claro ni es accesible desde el cliente; verificación interna segura. |
+| **17** | `webauthn_credenciales` | Llaves Huella / Face ID | Dispositivos vinculados por biometría | Nombre del dispositivo, llave pública criptográfica (`FIDO2`), contador anti-clonación y último uso | Cada usuario solo lista o revoca sus propios dispositivos. |
+| **18** | `webauthn_desafios` | Desafíos Biométricos | Códigos efímeros de 5 min al usar huella/rostro | Challenge único, tipo (`REGISTER`/`LOGIN`), vencimiento y uso único | Acceso exclusivo del servidor para validar firma anti-replay. |
+| **19** | `push_suscripciones` | Alertas Web Push | Permisos del navegador para recordatorios | Endpoint de envío, llaves `p256dh`/`auth`, navegador y estado activo | Cada usuario administra únicamente sus propias suscripciones. |
 
 ---
 
@@ -67,10 +94,59 @@ erDiagram
         int edad "14..110 o NULL"
         varchar profesion
         varchar avatar
+        text avatar_url "Preset o WebP <70KB (Mig. 006)"
+        boolean email_verificado "Mig. 006"
+        timestamptz email_verificado_en "Mig. 006"
+        varchar tema_ui "dark | light (Mig. 006)"
         int coach_asignado_id FK
         boolean es_demo
         boolean activo
         int token_version "Revocacion JWT (Mig. 005)"
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+
+    tokens_autenticacion {
+        serial id PK
+        int usuario_id FK
+        varchar tipo "RESET_PASSWORD | VERIFY_EMAIL"
+        varchar token_hash UK "SHA-256"
+        timestamptz expira_en
+        timestamptz usado_en
+        timestamptz creado_en
+    }
+
+    webauthn_credenciales {
+        serial id PK
+        int usuario_id FK
+        text credential_id UK
+        text public_key_b64
+        bigint counter
+        jsonb transports_json
+        varchar nombre_dispositivo
+        timestamptz creado_en
+        timestamptz ultimo_uso_en
+    }
+
+    webauthn_desafios {
+        serial id PK
+        int usuario_id FK
+        varchar email_hint
+        varchar tipo "REGISTER | LOGIN"
+        varchar challenge UK
+        timestamptz expira_en
+        timestamptz usado_en
+        timestamptz creado_en
+    }
+
+    push_suscripciones {
+        serial id PK
+        int usuario_id FK
+        text endpoint UK
+        text p256dh
+        text auth
+        varchar user_agent
+        boolean activo
         timestamptz creado_en
         timestamptz actualizado_en
     }
@@ -270,9 +346,9 @@ erDiagram
 
 ---
 
-## 3. Diccionario Detallado Tabla por Tabla (1 a 15)
+## 3. Diccionario Detallado Tabla por Tabla (1 a 19)
 
-### 3.1. `usuarios` (Migración `001`)
+### 3.1. `usuarios` (Migraciones `001`, `005` y `006`)
 Fuente única de identidades (`ALUMNO`, `COACH`, `ADMIN`) y relación de cohorte (`coach_asignado_id`).
 
 | Columna | Tipo | Restricciones / FK / Default | Descripción |
@@ -285,11 +361,15 @@ Fuente única de identidades (`ALUMNO`, `COACH`, `ADMIN`) y relación de cohorte
 | `rol` | `VARCHAR(20)` | `NOT NULL CHECK (rol IN ('ALUMNO', 'COACH', 'ADMIN'))` | Rol RBAC estricto |
 | `edad` | `INT` | `CHECK (edad IS NULL OR (edad BETWEEN 14 AND 110))` | Edad del usuario (opcional) |
 | `profesion` | `VARCHAR(120)` | Nullable | Contexto ocupacional para perfil conductual |
-| `avatar` | `VARCHAR(30)` | `DEFAULT '👤'` | Emoji/avatar identificador |
+| `avatar` | `VARCHAR(30)` | `DEFAULT '👤'` | Emoji/avatar identificador de respaldo |
+| `avatar_url` | `TEXT` | Nullable | Avatar `preset:<slug>` o foto comprimida `data:image/(webp\|jpeg\|png);base64,...` (<70 KB — Mig. `006`) |
+| `email_verificado` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Estado de confirmación del correo electrónico (Mig. `006`) |
+| `email_verificado_en` | `TIMESTAMPTZ` | Nullable | Timestamp UTC de verificación de correo (Mig. `006`) |
+| `tema_ui` | `VARCHAR(15)` | `NOT NULL DEFAULT 'dark' CHECK (tema_ui IN ('dark','light'))` | Preferencia de apariencia sincronizada (Mig. `006`) |
 | `coach_asignado_id` | `INT` | `REFERENCES usuarios(id) ON DELETE SET NULL` | Coach responsable del alumno en la cohorte |
 | `es_demo` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Marca perfiles de prueba pública (nunca `ADMIN`) |
 | `activo` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | Bandera de cuenta activa |
-| `token_version` | `INT` | `NOT NULL DEFAULT 1` | Versión de sesión JWT (incrementa al rotar clave ADMIN para revocar tokens previos — Migración `005`) |
+| `token_version` | `INT` | `NOT NULL DEFAULT 1` | Versión de sesión JWT (incrementa al rotar clave o cerrar otros dispositivos — Mig. `005`) |
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Marca temporal UTC de alta |
 | `actualizado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Última modificación |
 
@@ -530,12 +610,62 @@ Bitácora persistente de incidentes y acciones críticas consultada por la Torre
 | `detalle_sanitizado` | `VARCHAR(500)` | Nullable | Resumen sanitizado (jamás guarda contraseñas ni tokens) |
 | `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Timestamp UTC |
 
-### 3.16. Extensiones a `usuarios` y Nuevas Tablas (`006` — 29/11/2026 02:05 `GMT-3`)
-* **Columnas añadidas en `usuarios`:** `avatar_url TEXT` (avatar inclusivo `preset:<slug>` o foto WebP/JPEG/PNG `data:image/...`), `email_verificado BOOLEAN DEFAULT FALSE`, `email_verificado_en TIMESTAMPTZ`, `tema_ui VARCHAR(15) DEFAULT 'dark' CHECK (tema_ui IN ('dark','light'))`.
-* **`tokens_autenticacion`:** Almacena únicamente `token_hash` SHA-256 (`UNIQUE`) con tipo (`RESET_PASSWORD | VERIFY_EMAIL`), `expira_en` y uso único `usado_en`.
-* **`webauthn_credenciales`:** Guarda Passkeys FIDO2 (`credential_id UNIQUE`, `public_key_b64`, `counter`, `transports_json`, `nombre_dispositivo`, `ultimo_uso_en`).
-* **`webauthn_desafios`:** Desafíos efímeros de 5 minutos (`REGISTER | LOGIN`, `challenge UNIQUE`, `expira_en`, `usado_en`).
-* **`push_suscripciones`:** Endpoints VAPID Web Push (`endpoint UNIQUE`, `p256dh`, `auth`, `user_agent`, `activo`).
+### 3.16. `tokens_autenticacion` (Migración `006`)
+Tokens de un solo uso para recuperación de contraseña y confirmación de correo electrónico. Nunca se almacena el token plano en BD, solo su hash `SHA-256`.
+
+| Columna | Tipo | Restricciones / FK / Default | Descripción |
+| :--- | :--- | :--- | :--- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identificador interno |
+| `usuario_id` | `INT` | `NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE` | Usuario titular del token |
+| `tipo` | `VARCHAR(25)` | `NOT NULL CHECK (tipo IN ('RESET_PASSWORD', 'VERIFY_EMAIL'))` | Flujo de autenticación |
+| `token_hash` | `VARCHAR(128)` | `UNIQUE NOT NULL` | Hash `SHA-256` hexadecimal del token enviado |
+| `expira_en` | `TIMESTAMPTZ` | `NOT NULL` | Fecha/hora UTC límite de validez |
+| `usado_en` | `TIMESTAMPTZ` | Nullable | Fecha/hora UTC de consumo único (impide reutilización) |
+| `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Timestamp UTC de emisión |
+
+### 3.17. `webauthn_credenciales` (Migración `006`)
+Llaves públicas FIDO2 / Passkeys registradas para acceso biométrico sin contraseña (huella / Face ID).
+
+| Columna | Tipo | Restricciones / FK / Default | Descripción |
+| :--- | :--- | :--- | :--- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identificador interno |
+| `usuario_id` | `INT` | `NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE` | Propietario de la credencial |
+| `credential_id` | `TEXT` | `UNIQUE NOT NULL` | Identificador único WebAuthn emitido por el autenticador |
+| `public_key_b64` | `TEXT` | `NOT NULL` | Clave pública en Base64 estándar (`@simplewebauthn/server`) |
+| `counter` | `BIGINT` | `NOT NULL DEFAULT 0` | Contador de firmas anti-clonación |
+| `transports_json` | `JSONB` | `NOT NULL DEFAULT '[]'::jsonb` | Transportes declarados (`internal`, `hybrid`, etc.) |
+| `nombre_dispositivo` | `VARCHAR(100)` | Nullable | Etiqueta legible del dispositivo vinculado |
+| `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Alta UTC |
+| `ultimo_uso_en` | `TIMESTAMPTZ` | Nullable | Último inicio biométrico exitoso |
+
+### 3.18. `webauthn_desafios` (Migración `006`)
+Desafíos criptográficos efímeros (TTL 5 minutos) utilizados para registrar o autenticar Passkeys evitando ataques de repetición (*anti-replay*).
+
+| Columna | Tipo | Restricciones / FK / Default | Descripción |
+| :--- | :--- | :--- | :--- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identificador interno |
+| `usuario_id` | `INT` | `REFERENCES usuarios(id) ON DELETE CASCADE` | Usuario asociado si corresponde |
+| `email_hint` | `VARCHAR(150)` | Nullable | Correo sugerido durante el flujo de login |
+| `tipo` | `VARCHAR(20)` | `NOT NULL CHECK (tipo IN ('REGISTER', 'LOGIN'))` | Operación FIDO2 |
+| `challenge` | `VARCHAR(255)` | `UNIQUE NOT NULL` | Nonce criptográfico generado por `@simplewebauthn/server` |
+| `expira_en` | `TIMESTAMPTZ` | `NOT NULL` | Expiración UTC (5 minutos) |
+| `usado_en` | `TIMESTAMPTZ` | Nullable | Marca de consumo único |
+| `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Timestamp UTC |
+
+### 3.19. `push_suscripciones` (Migración `006`)
+Suscripciones Web Push VAPID del navegador/PWA de cada usuario para futuros recordatorios no invasivos.
+
+| Columna | Tipo | Restricciones / FK / Default | Descripción |
+| :--- | :--- | :--- | :--- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identificador interno |
+| `usuario_id` | `INT` | `NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE` | Usuario suscripto |
+| `endpoint` | `TEXT` | `UNIQUE NOT NULL` | URL del servicio Push del navegador |
+| `p256dh` | `TEXT` | `NOT NULL` | Clave pública del cliente para cifrado payload Web Push |
+| `auth` | `TEXT` | `NOT NULL` | Secreto de autenticación Push |
+| `user_agent` | `VARCHAR(255)` | Nullable | Navegador/dispositivo de la suscripción |
+| `activo` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | Permite pausar entregas inválidas (`404`/`410`) o revocarlas |
+| `creado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Alta UTC |
+| `actualizado_en` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Última actualización UTC |
 
 ---
 
@@ -579,7 +709,7 @@ La Torre de Control `ADMIN` audita en vivo `pg_tables WHERE schemaname = 'public
 flowchart LR
     REQ["DELETE /api/legal/my-account\n(Confirmacion literal obligatoria)"] --> LOG["Registra comprobante SUP-...\nen solicitudes_arco_arrepentimiento\ncon usuario_id = NULL,\nemail_contacto = NULL,\nnombre_solicitante = NULL"]
     LOG --> PURGE["DELETE FROM usuarios WHERE id = :id"]
-    PURGE -->|"ON DELETE CASCADE"| CASC["Borra fisicamente:\n• perfiles_adherencia\n• planes_semanales -> sesiones_plan_dual\n• checkins_adherencia -> intervenciones_aplicadas\n• pesos_intervenciones_usuario\n• entrevistas_1a1 / prescripciones_coach\n• consentimientos_legales"]
+    PURGE -->|"ON DELETE CASCADE"| CASC["Borra fisicamente:\n• perfiles_adherencia\n• planes_semanales -> sesiones_plan_dual\n• checkins_adherencia -> intervenciones_aplicadas\n• pesos_intervenciones_usuario\n• entrevistas_1a1 / prescripciones_coach\n• consentimientos_legales\n• tokens_autenticacion / webauthn_credenciales / webauthn_desafios / push_suscripciones"]
     PURGE -->|"ON DELETE SET NULL"| ANON["Conserva traza anonima sin PII:\n• solicitudes_arco_arrepentimiento (usuario_id = NULL)\n• logs_seguridad_auditoria (usuario_id = NULL)"]
 ```
 
